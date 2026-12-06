@@ -18,11 +18,10 @@ end
 function c93130021.filter(c)
 	return c:IsFaceup() and c:IsType(TYPE_SPELL+TYPE_TRAP)
 end
-function c93130021.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
-	if chkc then return chkc:IsOnField() and c93130021.filter(chkc) end
+function c93130021.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 	local c=e:GetHandler()
-	local t1=Duel.IsExistingTarget(c93130021.filter,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,nil)
+	local t1=Duel.IsExistingMatchingCard(c93130021.filter,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,nil)
 	local t2=Duel.GetLocationCount(tp,LOCATION_MZONE)>0
 		and Duel.IsPlayerCanSpecialSummonMonster(tp,93130022,0,TYPES_TOKEN_MONSTER,c:GetAttack(),c:GetDefense(),c:GetLevel(),c:GetRace(),c:GetAttribute())
 	Duel.Hint(HINT_SELECTMSG,tp,aux.Stringid(93130021,0))
@@ -48,10 +47,10 @@ function c93130021.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 
 	e:SetLabel(op)
 	if op==1 then
+		--2011勘误前(TP2019 Vol.2前)：破坏场上1张表侧表示魔陷为不取对象效果，处理时选卡破坏
 		e:SetCategory(CATEGORY_DESTROY)
-		e:SetProperty(EFFECT_FLAG_CARD_TARGET)
-		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)
-		local g=Duel.SelectTarget(tp,c93130021.filter,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,1,nil)
+		e:SetProperty(0)
+		local g=Duel.GetMatchingGroup(c93130021.filter,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,nil)
 		Duel.SetOperationInfo(0,CATEGORY_DESTROY,g,1,0,0)
 	elseif op==2 then
 		e:SetCategory(CATEGORY_SPECIAL_SUMMON+CATEGORY_TOKEN)
@@ -66,9 +65,11 @@ end
 function c93130021.operation(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if e:GetLabel()==1 then
-		local tc=Duel.GetFirstTarget()
-		if tc:IsFaceup() and tc:IsRelateToEffect(e) then
-			Duel.Destroy(tc,REASON_EFFECT)
+		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)
+		local g=Duel.SelectMatchingCard(tp,c93130021.filter,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,1,nil)
+		if g:GetCount()>0 then
+			Duel.HintSelection(g)
+			Duel.Destroy(g,REASON_EFFECT)
 		end
 	elseif e:GetLabel()==2 then
 		local atk=c:GetAttack()
@@ -150,5 +151,6 @@ function c93130021.tokendescon(e,tp,eg,ep,ev,re,r,rp)
 	return not e:GetOwner():IsRelateToCard(e:GetHandler())
 end
 function c93130021.tokendesop(e,tp,eg,ep,ev,re,r,rp)
-	Duel.Destroy(e:GetHandler(),REASON_RULE)
+	--2011旧裁定：本体离场或破坏时衍生物非破坏消灭，不挂REASON_DESTROY/REASON_EFFECT，不受破坏抗性影响
+	Duel.SendtoGrave(e:GetHandler(),REASON_RULE)
 end

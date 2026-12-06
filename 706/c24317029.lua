@@ -29,7 +29,6 @@ function c24317029.operation(e, tp, eg, ep, ev, re, r, rp)
     elseif Duel.IsPlayerCanSpecialSummon(tp) then
         local cg = Duel.GetFieldGroup(tp, LOCATION_DECK, 0)
         Duel.ConfirmCards(1 - tp, cg)
-        Duel.ConfirmCards(tp, cg)
         Duel.ShuffleDeck(tp)
     end
 end

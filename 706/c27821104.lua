@@ -70,14 +70,13 @@ function c27821104.activate(e, tp, eg, ep, ev, re, r, rp)
     local sg = Duel.SelectMatchingCard(tp, c27821104.tfilter, tp, LOCATION_DECK, 0, 1, 1, nil, atk, tc:GetCode(), e, tp)
     if sg:GetCount() > 0 then
         Duel.SpecialSummon(sg, 0, tp, tp, false, false, POS_FACEUP)
-    elseif c27821104.could_be_in_deck(atk, tc:GetCode()) then
+    elseif Duel.IsPlayerCanSpecialSummon(tp) and c27821104.could_be_in_deck(atk, tc:GetCode()) then
         -- Nothing to summon, and public information cannot rule out a fitting monster:
         -- the opponent may check the deck (old rulings: Charge of the Light Brigade 09/10/22,
-        -- Gravekeeper's Spy 09/04/02). A deck confirmation is only sent to the named player,
-        -- so show it to both.
+        -- Gravekeeper's Spy 09/04/02). Send only to 1-tp so the deck owner is not shown their own deck
+        -- (avoids leaking face-down banished cards such as Esper Girl).
         local cg = Duel.GetFieldGroup(tp, LOCATION_DECK, 0)
         Duel.ConfirmCards(1 - tp, cg)
-        Duel.ConfirmCards(tp, cg)
         Duel.ShuffleDeck(tp)
     end
     local e1 = Effect.CreateEffect(e:GetHandler())

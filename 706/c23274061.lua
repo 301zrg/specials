@@ -15,17 +15,14 @@ function c23274061.initial_effect(c)
 	e2:SetCondition(c23274061.condition)
 	e2:SetOperation(c23274061.operation)
 	c:RegisterEffect(e2)
-
-	--临时无效伤判阶段的反转效果 currently negate flip effects in PHASE_DAMAGE by continious effect
+	--临时无效伤判阶段与自身战斗怪兽的反转效果 currently negate flip effects of battle target in PHASE_DAMAGE
 	local e3=Effect.CreateEffect(c)
 	e3:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
 	e3:SetCode(EVENT_CHAIN_SOLVING)
 	e3:SetRange(LOCATION_MZONE)
-	e2:SetTargetRange(0,LOCATION_MZONE)
 	e3:SetCondition(c23274061.actcon)
 	e3:SetOperation(c23274061.disable)
 	c:RegisterEffect(e3)
-
 end
 function c23274061.condition(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
@@ -48,14 +45,13 @@ function c23274061.operation(e,tp,eg,ep,ev,re,r,rp)
 	e2:SetReset(RESET_EVENT+0x57a0000)
 	tc:RegisterEffect(e2)
 end
-
-
 function c23274061.disable(e,tp,eg,ep,ev,re,r,rp)
-	if re:GetCode(EVENT_FLIP) and tp ~= rp then
+	local bc=e:GetHandler():GetBattleTarget()
+	if bc and re:GetHandler()==bc and re:GetCode()==EVENT_FLIP and tp~=rp then
 		Duel.NegateEffect(ev)
 	end
 end
-
 function c23274061.actcon(e)
-	return (Duel.GetAttacker()==e:GetHandler() or Duel.GetAttackTarget()==e:GetHandler()) and Duel.GetCurrentPhase() == PHASE_DAMAGE
+	return (Duel.GetAttacker()==e:GetHandler() or Duel.GetAttackTarget()==e:GetHandler())
+		and Duel.GetCurrentPhase()==PHASE_DAMAGE
 end

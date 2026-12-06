@@ -37,7 +37,7 @@ function c30604579.initial_effect(c)
 	local e4=Effect.CreateEffect(c)
 	e4:SetDescription(aux.Stringid(30604579,2))
 	e4:SetCategory(CATEGORY_DAMAGE)
-	e4:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_O)
+	e4:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_F)
 	e4:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
 	e4:SetCode(EVENT_SPSUMMON_SUCCESS)
 	e4:SetCondition(c30604579.damcon)
@@ -49,7 +49,8 @@ function c30604579.tfilter(c)
 	return c:IsSetCard(0x6042) or c:IsHasEffect(61777313)
 end
 function c30604579.distg(e,tp,eg,ep,ev,re,r,rp,chk)
-	if chk==0 then return Duel.IsExistingMatchingCard(Card.IsFaceup,tp,0,LOCATION_MZONE,1,nil) end
+	--2011旧裁定(wiki age=59, 10/11/13)：对方场上不存在表侧表示的效果怪兽时不能发动①无效效果
+	if chk==0 then return Duel.IsExistingMatchingCard(aux.NegateEffectMonsterFilter,tp,0,LOCATION_MZONE,1,nil) end
 end
 function c30604579.disop(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.GetMatchingGroup(Card.IsFaceup,tp,0,LOCATION_MZONE,nil)
@@ -135,7 +136,7 @@ function c30604579.rstop(e,tp,eg,ep,ev,re,r,rp)
 			elast:Reset()
 		end
 		ecur:Reset()
-		Duel.HintSelection(Group.FromCards(c))
+		Duel.HintSelection(Group.FromCards(e:GetHandler()))
 		Duel.Hint(HINT_OPSELECTED,1-tp,1162)
 	end
 end

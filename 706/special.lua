@@ -18,6 +18,7 @@ function Auxiliary.PreloadUds()
 	base.GetPosition = Card.GetPosition
 	base.NegateSummon = Duel.NegateSummon
 	base.RegisterEffect = Card.RegisterEffect
+	base.ChangePosition = Duel.ChangePosition
 
 	base.redirect_effects = {
 		[EFFECT_LEAVE_FIELD_REDIRECT] = true,
@@ -128,6 +129,48 @@ function Auxiliary.PreloadUds()
 	end
 	Duel.GetCustomActivityCount = function(id,p,atype)
 		return base.GetCustomActivityCount(id,p,atype) + Auxiliary.NegActCustomExtra(id,p,atype)
+	end
+
+	--2011旧裁定(24/09/19改判前，还原ocgcore提交6558610删除的card::reset(RESET_TURN_SET)逻辑)：
+	--被装备/持续取对象/带条件的控制权夺取效果控制中的怪兽变为里侧表示时，维持当前控制权不归还原持有者
+	Duel.ChangePosition = function(targets, ...)
+		local pending
+		local function record(tc)
+			if tc and tc:IsLocation(LOCATION_MZONE) and tc:IsFaceup()
+				and not tc:IsHasEffect(EFFECT_REMOVE_BRAINWASHING) then
+				local eset = {tc:IsHasEffect(EFFECT_SET_CONTROL)}
+				local peffect = eset[#eset]
+				if peffect and (not peffect:IsHasType(EFFECT_TYPE_SINGLE) or peffect:GetCondition()~=nil) then
+					pending = pending or {}
+					pending[#pending+1] = {card = tc, controler = tc:GetControler()}
+				end
+			end
+		end
+		local ttype = Auxiliary.GetValueType(targets)
+		if ttype == "Card" then
+			record(targets)
+		elseif ttype == "Group" then
+			for tc in Auxiliary.Next(targets) do
+				record(tc)
+			end
+		end
+		local res = base.ChangePosition(targets, ...)
+		if pending then
+			for i = 1, #pending do
+				local entry = pending[i]
+				local tc = entry.card
+				if tc:IsLocation(LOCATION_MZONE) and tc:IsFacedown() and tc:IsControler(entry.controler) then
+					local e1 = Effect.CreateEffect(tc)
+					e1:SetType(EFFECT_TYPE_SINGLE)
+					e1:SetCode(EFFECT_SET_CONTROL)
+					e1:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
+					e1:SetValue(entry.controler)
+					e1:SetReset(RESET_EVENT+RESETS_STANDARD-RESET_TOFIELD-RESET_TEMP_REMOVE-RESET_TURN_SET)
+					base.RegisterEffect(tc, e1, true)
+				end
+			end
+		end
+		return res
 	end
 
 	-- provide Card.GetFlipEffect to retrieve the registered flip effect of a card
