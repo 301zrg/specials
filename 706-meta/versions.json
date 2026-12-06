@@ -166,6 +166,34 @@
         "core": "e04144d62499c17d0cfa8313f9742434ef99c3a7",
         "serverExeSha256": "50bcf18e8cd58ddc0d6157c02924268c1fea3c0a56b77f0cf18b5c027ba2c0f6"
       }
+    },
+    {
+      "id": "706-20261207",
+      "effectiveFromUnix": 1796594175,
+      "effectiveFrom": "2026-12-07T05:56:15+08:00",
+      "evidence": "release-receipt",
+      "releaseBatch": "script-release-20261207",
+      "specials": {
+        "commit": "3a66f14a27a2fa15edb0056354344e21c9b64033",
+        "tree706": "3ae64668e0224c8c6fa72302ebb77de41b9c1866",
+        "tag": "706-20261207"
+      },
+      "baseScripts": {
+        "kind": "release-receipt",
+        "nearestUpstream": "5864b6f6e58d49738e0996b94e96655b51f420bf",
+        "syncedFromUpstream": 22
+      },
+      "bootstrapSha256": "35117bf25e3eb3cee7ecb4ce162d7191813e36d49d73ea871f3e498ad50de167",
+      "luaTreeSha256": "eb7f7379470fcf076cb7c42aed04abdc33d8ce49750b85d7e3684d3d74958b26",
+      "cards": {
+        "engineCdbSha256": "a49f0652ad54a7f55c569284ca154f0ec435fc26ebdd728927052e57b9d816e5",
+        "cardReaderSha256": "6e3701ff8e5998938c8659f332a1a32ea573e761e73b8b97c86a10cde5457cb9",
+        "count": 5267
+      },
+      "engine": {
+        "core": "e04144d62499c17d0cfa8313f9742434ef99c3a7",
+        "serverExeSha256": "50bcf18e8cd58ddc0d6157c02924268c1fea3c0a56b77f0cf18b5c027ba2c0f6"
+      }
     }
   ]
 }
