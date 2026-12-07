@@ -23,7 +23,8 @@ end
 function c12079734.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	local c=e:GetHandler()
 	if chkc then
-		if e:GetLabel()==0 then return chkc:IsLocation(LOCATION_GRAVE) and chkc:IsControler(tp) and c12079734.filter1(chkc,c)
+		local _,op=e:GetLabel()
+		if op==0 then return chkc:IsLocation(LOCATION_GRAVE) and chkc:IsControler(tp) and c12079734.filter1(chkc,c)
 		else return chkc:IsLocation(LOCATION_MZONE) and chkc:IsControler(tp) and c12079734.filter2(chkc) end
 	end
 	local b1=Duel.GetLocationCount(tp,LOCATION_SZONE)>0
@@ -36,7 +37,7 @@ function c12079734.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	elseif b1 then
 		op=Duel.SelectOption(tp,aux.Stringid(12079734,1))
 	elseif b2 then op=Duel.SelectOption(tp,aux.Stringid(12079734,2))+1 end
-	e:SetLabel(op)
+	e:SetLabel(65703851,op)
 	if op==0 then
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_EQUIP)
 		local g=Duel.SelectTarget(tp,c12079734.filter1,tp,LOCATION_GRAVE,0,1,1,nil,c)
@@ -52,14 +53,15 @@ function c12079734.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 function c12079734.operation(e,tp,eg,ep,ev,re,r,rp)
 	local tc=Duel.GetFirstTarget()
-	if e:GetLabel()==0 then
+	local _,op=e:GetLabel()
+	if op==0 then
 		local c=e:GetHandler()
 		if c:IsRelateToEffect(e) and c:IsFaceup() and tc:IsRelateToEffect(e)
 			and Duel.GetLocationCount(tp,LOCATION_SZONE)>0
 			and aux.CheckUnionEquip(tc,c) and Duel.Equip(tp,tc,c,false) then
 			aux.SetUnionState(tc)
 		end
-	elseif e:GetLabel()==1 then
+	elseif op==1 then
 		if tc:IsRelateToEffect(e) and Duel.SendtoDeck(tc,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)~=0 and tc:IsLocation(LOCATION_DECK+LOCATION_EXTRA) then
 			if tc:IsLocation(LOCATION_DECK) then Duel.ShuffleDeck(tp) end
 			Duel.BreakEffect()
