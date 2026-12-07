@@ -1,5 +1,6 @@
 -- 解决光道武僧踢反转怪的问题跟反转召唤被神警不算场上送墓的问题
 Auxiliary.__flip_effect_list = Auxiliary.__flip_effect_list or {}
+Auxiliary.__dserod_seq = Auxiliary.__dserod_seq or 0
 
 function Auxiliary.PreloadUds()
 
@@ -99,6 +100,65 @@ function Auxiliary.PreloadUds()
 					if Auxiliary.KinshiNameBlocked(e2) then return false end
 					return old_condition == nil or old_condition(e2,tp2,eg2,ep2,ev2,re2,r2,rp2)
 				end)
+			elseif e_code == EVENT_DAMAGE_STEP_END
+				and e:GetLabel() == 65703851
+				and e:IsHasType(EFFECT_TYPE_SINGLE)
+				and e:IsHasType(EFFECT_TYPE_TRIGGER_O + EFFECT_TYPE_TRIGGER_F) then
+				--旧裁定：相杀时视为在场上发动的 aux.dserodcon 类效果，控制权转移后进对方墓地/表侧除外区时应由离场前控制者发动
+				Auxiliary.__dserod_seq = Auxiliary.__dserod_seq + 1
+				local custom_code = EVENT_CUSTOM + 0x08000000 + Auxiliary.__dserod_seq
+				local old_cond = e:GetCondition()
+				local old_tg = e:GetTarget()
+				local e3 = e:Clone()
+				local p1, p2 = e:GetProperty()
+				local add_flag = EFFECT_FLAG_EVENT_PLAYER
+				if e:IsHasType(EFFECT_TYPE_TRIGGER_O) then
+					add_flag = add_flag | EFFECT_FLAG_DELAY
+				end
+				e3:SetProperty((p1 or 0) | add_flag, p2 or 0)
+				e3:SetCode(custom_code)
+				e3:SetCondition(aux.TRUE)
+				if old_tg then
+					e3:SetTarget(function(e2, tp2, eg2, ep2, ev2, re2, r2, rp2, chk, chkc)
+						if chkc or chk == 0 then
+							return old_tg(e2, tp2, eg2, ep2, ev2, re2, r2, rp2, chk, chkc)
+						end
+						local res = old_tg(e2, tp2, eg2, ep2, ev2, re2, r2, rp2, chk, chkc)
+						local np1, np2 = e2:GetProperty()
+						e2:SetProperty((np1 or 0) | add_flag, np2 or 0)
+						return res
+					end)
+				end
+				local e_relay = e:Clone()
+				e_relay:SetDescription(0)
+				e_relay:SetCategory(0)
+				e_relay:SetType(EFFECT_TYPE_SINGLE + EFFECT_TYPE_CONTINUOUS)
+				e_relay:SetProperty(EFFECT_FLAG_CANNOT_DISABLE + EFFECT_FLAG_UNCOPYABLE)
+				e_relay:SetCode(EVENT_DAMAGE_STEP_END)
+				e_relay:SetRange(0)
+				e_relay:SetLabel(0)
+				e_relay:SetTarget(aux.TRUE)
+				e_relay:SetCondition(function(re_e, tp2, eg2, ep2, ev2, re2, r2, rp2)
+					local hc = re_e:GetHandler()
+					if not hc:IsLocation(LOCATION_GRAVE + LOCATION_REMOVED) then return false end
+					if hc:IsLocation(LOCATION_REMOVED) and not hc:IsFaceup() then return false end
+					local p = hc:GetPreviousControler()
+					if p == hc:GetControler() then return false end
+					return old_cond == nil or old_cond(e3, p, eg2, ep2, ev2, re2, r2, rp2)
+				end)
+				e_relay:SetOperation(function(re_e, tp2, eg2, ep2, ev2, re2, r2, rp2)
+					local hc = re_e:GetHandler()
+					local p = hc:GetPreviousControler()
+					Duel.RaiseSingleEvent(hc, custom_code, re2, r2, rp2, p, ev2)
+				end)
+				e:SetCondition(function(e2, tp2, eg2, ep2, ev2, re2, r2, rp2)
+					local hc = e2:GetHandler()
+					if not (hc:IsOnField() or hc:IsPreviousControler(hc:GetControler())) then return false end
+					return old_cond == nil or old_cond(e2, tp2, eg2, ep2, ev2, re2, r2, rp2)
+				end)
+				base.RegisterEffect(c, e3, forced)
+				base.RegisterEffect(c, e_relay, forced)
+				return base.RegisterEffect(c, e, forced)
 			end
 		end
         return base.RegisterEffect(c, e, forced)
