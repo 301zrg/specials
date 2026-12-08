@@ -45,9 +45,20 @@ function c23274061.operation(e,tp,eg,ep,ev,re,r,rp)
 	e2:SetReset(RESET_EVENT+0x57a0000)
 	tc:RegisterEffect(e2)
 end
+-- Do not bypass an applicable Light/Dark Mirror with the delayed FLIP workaround.
+function c23274061.mirrorfilter(mc,c)
+	if not (mc:IsFaceup() and mc:IsStatus(STATUS_EFFECT_ENABLED)
+		and not mc:IsDisabled() and not mc:IsHasEffect(EFFECT_FORBIDDEN)) then return false end
+	if not ((mc:IsCode(53341729) and c:IsAttribute(ATTRIBUTE_LIGHT))
+		or (mc:IsCode(99735427) and c:IsAttribute(ATTRIBUTE_DARK))) then return false end
+	local me=mc:GetActivateEffect()
+	return me and not c:IsImmuneToEffect(me)
+end
 function c23274061.disable(e,tp,eg,ep,ev,re,r,rp)
-	local bc=e:GetHandler():GetBattleTarget()
+	local c=e:GetHandler()
+	local bc=c:GetBattleTarget()
 	if bc and re:GetHandler()==bc and re:GetCode()==EVENT_FLIP and tp~=rp then
+		if Duel.IsExistingMatchingCard(c23274061.mirrorfilter,tp,LOCATION_SZONE,LOCATION_SZONE,1,nil,c) then return end
 		Duel.NegateEffect(ev)
 	end
 end
