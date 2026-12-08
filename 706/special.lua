@@ -19,6 +19,9 @@ function Auxiliary.PreloadUds()
 	base.NegateSummon = Duel.NegateSummon
 	base.RegisterEffect = Card.RegisterEffect
 	base.ChangePosition = Duel.ChangePosition
+	base.GetChainInfo = Duel.GetChainInfo
+	base.GetActivateLocation = Effect.GetActivateLocation
+	Auxiliary.__nonpub_base_register = base.RegisterEffect
 
 	base.redirect_effects = {
 		[EFFECT_LEAVE_FIELD_REDIRECT] = true,
@@ -101,8 +104,56 @@ function Auxiliary.PreloadUds()
 				end)
 			end
 		end
-        return base.RegisterEffect(c, e, forced)
+        local res = base.RegisterEffect(c, e, forced)
+		--旧裁定（2012-09-21改判前）：公开区域满足条件的自身必发诱发，发动前移入非公开区域仍按原位置发动
+		if e and e.GetCode and not Auxiliary.__nonpub_relay_meta[e] and not Auxiliary.__nonpub_probed[e] then
+			local cid = c:GetOriginalCode()
+			local ev_map = Auxiliary.__nonpub_optin[cid]
+			local e_code = e:GetCode()
+			if ev_map and ev_map[e_code]
+				and e:IsHasType(EFFECT_TYPE_SINGLE)
+				and e:IsHasType(EFFECT_TYPE_TRIGGER_F) then
+				Auxiliary.NonPublicTriggerAttach(c, e, base.RegisterEffect)
+			end
+		end
+        return res
     end
+
+	--非公开区域诱发中继的原始发动位置还原（仅命中中继弱表时替换 CHAININFO_TRIGGERING_LOCATION，其余透传）
+	Duel.GetChainInfo = function(chainc, ...)
+		local n = select("#", ...)
+		if n == 0 then return base.GetChainInfo(chainc) end
+		local has_loc = false
+		for i = 1, n do
+			if select(i, ...) == CHAININFO_TRIGGERING_LOCATION then
+				has_loc = true
+				break
+			end
+		end
+		if not has_loc then
+			return base.GetChainInfo(chainc, ...)
+		end
+		local res = { base.GetChainInfo(chainc, ...) }
+		local eff = base.GetChainInfo(chainc, CHAININFO_TRIGGERING_EFFECT)
+		local meta = eff and Auxiliary.__nonpub_relay_meta and Auxiliary.__nonpub_relay_meta[eff]
+		if meta and meta.orig_loc then
+			for i = 1, n do
+				if select(i, ...) == CHAININFO_TRIGGERING_LOCATION then
+					res[i] = meta.orig_loc
+				end
+			end
+		end
+		return table.unpack(res, 1, n)
+	end
+
+	--非公开区域诱发中继的原始发动位置还原（供暴君的暴言等发动前检查 Effect.GetActivateLocation 的效果使用）
+	Effect.GetActivateLocation = function(e)
+		local meta = e and Auxiliary.__nonpub_relay_meta and Auxiliary.__nonpub_relay_meta[e]
+		if meta and meta.orig_loc then
+			return meta.orig_loc
+		end
+		return base.GetActivateLocation(e)
+	end
 
 	--禁止令旧裁定：被禁止令禁止化的卡也视为 IsForbidden（影响未来融合选择、宝玉兽放置等）
 	Card.IsForbidden = function(c)
@@ -361,4 +412,139 @@ function Auxiliary.NegActRegister()
 			st.sp=st.sp+1
 		end
 	end)
+end
+
+--非公开区域自身必发诱发补偿（2012-09-21改判前旧裁定，见 _docs/old-rulings/非公开区域诱发核查/IMPLEMENTATION-PLAN.md）
+--阶段1显式白名单：仅作用于已核对的具体卡号+事件，不全局劫持所有诱发
+Auxiliary.__nonpub_optin = Auxiliary.__nonpub_optin or {
+	[15341821] = { [EVENT_TO_GRAVE] = true }, -- 蒲公英狮
+	[26202165] = { [EVENT_TO_GRAVE] = true }, -- 三眼怪
+	[58996430] = { [EVENT_TO_GRAVE] = true }, -- 光道兽 沃尔夫（自体特召对照）
+}
+Auxiliary.__nonpub_relay_meta = Auxiliary.__nonpub_relay_meta or setmetatable({}, { __mode = "k" })
+Auxiliary.__nonpub_probed = Auxiliary.__nonpub_probed or setmetatable({}, { __mode = "k" })
+Auxiliary.__nonpub_pending = Auxiliary.__nonpub_pending or {}
+Auxiliary.__nonpub_seq = Auxiliary.__nonpub_seq or 0
+
+function Auxiliary.NonPublicIsHidden(c)
+	local loc = c:GetLocation()
+	if loc == LOCATION_DECK then return true end
+	if (loc == LOCATION_HAND or loc == LOCATION_EXTRA) and not c:IsPosition(POS_FACEUP) then
+		return true
+	end
+	return false
+end
+
+function Auxiliary.NonPublicEnsureGlobal()
+	if Auxiliary.__nonpub_global_registered then return end
+	Auxiliary.__nonpub_global_registered = true
+	local ge = Effect.GlobalEffect()
+	ge:SetType(EFFECT_TYPE_FIELD + EFFECT_TYPE_CONTINUOUS)
+	ge:SetCode(EVENT_CHAIN_END)
+	ge:SetOperation(Auxiliary.NonPublicDispatch)
+	Duel.RegisterEffect(ge, 0)
+	--回合边界兜底清空，防止异常中断遗留
+	local ge2 = Effect.GlobalEffect()
+	ge2:SetType(EFFECT_TYPE_FIELD + EFFECT_TYPE_CONTINUOUS)
+	ge2:SetCode(EVENT_PHASE_START + PHASE_DRAW)
+	ge2:SetOperation(function()
+		Auxiliary.__nonpub_pending = {}
+	end)
+	Duel.RegisterEffect(ge2, 0)
+end
+
+function Auxiliary.NonPublicDispatch(e, tp, eg, ep, ev, re, r, rp)
+	local batch = Auxiliary.__nonpub_pending
+	if not batch or #batch == 0 then return end
+	Auxiliary.__nonpub_pending = {}
+	local raw_reg = Auxiliary.__nonpub_base_register or Card.RegisterEffect
+	for i = 1, #batch do
+		local rec = batch[i]
+		local c = rec.card
+		if c and Auxiliary.NonPublicIsHidden(c) then
+			local cur_loc = c:GetLocation()
+			local relay_code = (cur_loc == LOCATION_HAND) and EVENT_TO_HAND or EVENT_TO_DECK
+			Auxiliary.__nonpub_seq = Auxiliary.__nonpub_seq + 1
+			local token = Auxiliary.__nonpub_seq
+			local orig_eff = rec.orig_eff
+			local te = orig_eff:Clone()
+			Auxiliary.__nonpub_relay_meta[te] = rec
+			te:SetCode(relay_code)
+			local p1, p2 = orig_eff:GetProperty()
+			te:SetProperty(bit.bor(p1 or 0, EFFECT_FLAG_EVENT_PLAYER), p2 or 0)
+			te:SetCondition(function(e2, tp2, eg2, ep2, ev2, re2, r2, rp2)
+				return ev2 == token
+			end)
+			local orig_cost = orig_eff:GetCost()
+			if orig_cost then
+				te:SetCost(function(e2, tp2, eg2, ep2, ev2, re2, r2, rp2, chk)
+					return orig_cost(e2, tp2, rec.eg, rec.ep, rec.ev, rec.re, rec.r, rec.rp, chk)
+				end)
+			end
+			local orig_tg = orig_eff:GetTarget()
+			te:SetTarget(function(e2, tp2, eg2, ep2, ev2, re2, r2, rp2, chk, chkc)
+				if chk == 0 then
+					if orig_tg then
+						return orig_tg(e2, tp2, rec.eg, rec.ep, rec.ev, rec.re, rec.r, rec.rp, chk, chkc)
+					end
+					return true
+				end
+				if orig_tg then
+					orig_tg(e2, tp2, rec.eg, rec.ep, rec.ev, rec.re, rec.r, rec.rp, chk, chkc)
+				end
+				--释放人工卡片关联：防止透破拔/天罚误操作非公开区卡片，并使自体特召类结算时 IsRelateToEffect 为 false
+				e2:GetHandler():ReleaseEffectRelation(e2)
+			end)
+			local orig_op = orig_eff:GetOperation()
+			if orig_op then
+				te:SetOperation(function(e2, tp2, eg2, ep2, ev2, re2, r2, rp2)
+					return orig_op(e2, tp2, rec.eg, rec.ep, rec.ev, rec.re, rec.r, rec.rp)
+				end)
+			end
+			te:SetReset(RESET_CHAIN)
+			raw_reg(c, te, true)
+			Duel.RaiseSingleEvent(c, relay_code, rec.re, rec.r, rec.rp, rec.orig_tp, token)
+		end
+	end
+end
+
+function Auxiliary.NonPublicTriggerAttach(c, orig_eff, raw_reg)
+	Auxiliary.__nonpub_probed[orig_eff] = true
+	local e_code = orig_eff:GetCode()
+	local probe = Effect.CreateEffect(c)
+	probe:SetType(EFFECT_TYPE_SINGLE + EFFECT_TYPE_CONTINUOUS)
+	probe:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
+	probe:SetCode(e_code)
+	probe:SetOperation(function(pe, tp, eg, ep, ev, re, r, rp)
+		if Duel.GetCurrentChain() == 0 then return end
+		local hc = pe:GetHandler()
+		--触发瞬间已在非公开区的原生已放行，无需补偿
+		if Auxiliary.NonPublicIsHidden(hc) then return end
+		local orig_tp
+		if orig_eff:IsHasProperty(EFFECT_FLAG_EVENT_PLAYER) and (ep == 0 or ep == 1) then
+			orig_tp = ep
+		elseif hc:IsReason(REASON_TEMPORARY) then
+			orig_tp = hc:GetPreviousControler()
+		else
+			orig_tp = hc:GetControler()
+		end
+		local orig_con = orig_eff:GetCondition()
+		if orig_con and not orig_con(orig_eff, orig_tp, eg, ep, ev, re, r, rp) then
+			return
+		end
+		Auxiliary.NonPublicEnsureGlobal()
+		Auxiliary.__nonpub_pending[#Auxiliary.__nonpub_pending + 1] = {
+			card = hc,
+			orig_eff = orig_eff,
+			orig_loc = hc:GetLocation(),
+			orig_tp = orig_tp,
+			eg = eg,
+			ep = ep,
+			ev = ev,
+			re = re,
+			r = r,
+			rp = rp,
+		}
+	end)
+	raw_reg(c, probe, true)
 end
