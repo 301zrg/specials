@@ -19,6 +19,8 @@ function Auxiliary.PreloadUds()
 	base.NegateSummon = Duel.NegateSummon
 	base.RegisterEffect = Card.RegisterEffect
 	base.ChangePosition = Duel.ChangePosition
+	base.GetLocationCountFromEx = Duel.GetLocationCountFromEx
+	base.GetMZoneCount = Duel.GetMZoneCount
 
 	base.redirect_effects = {
 		[EFFECT_LEAVE_FIELD_REDIRECT] = true,
@@ -171,6 +173,37 @@ function Auxiliary.PreloadUds()
 			end
 		end
 		return res
+	end
+
+	--皇帝斗技场(35059553)旧裁定：记录 GetLocationCountFromEx / GetMZoneCount 临时 swap 前双方怪兽数，
+	--避免嵌合要塞龙等以对方怪兽为素材时把斗技场控制者怪兽数临时置 0 误判为斗技场不适用
+	Duel.GetLocationCountFromEx = function(tp, rp, mg, ...)
+		if mg ~= nil and Auxiliary.__kaiser_orig_mzone == nil and Duel.IsPlayerAffectedByEffect(tp, EFFECT_KAISER_COLOSSEUM) then
+			local prev = Auxiliary.__kaiser_orig_mzone
+			Auxiliary.__kaiser_orig_mzone = {
+				[0] = Duel.GetFieldGroupCount(0, LOCATION_MZONE, 0),
+				[1] = Duel.GetFieldGroupCount(1, LOCATION_MZONE, 0),
+			}
+			local ok, r1, r2 = pcall(base.GetLocationCountFromEx, tp, rp, mg, ...)
+			Auxiliary.__kaiser_orig_mzone = prev
+			if not ok then error(r1, 0) end
+			return r1, r2
+		end
+		return base.GetLocationCountFromEx(tp, rp, mg, ...)
+	end
+	Duel.GetMZoneCount = function(tp, mg, ...)
+		if mg ~= nil and Auxiliary.__kaiser_orig_mzone == nil and Duel.IsPlayerAffectedByEffect(tp, EFFECT_KAISER_COLOSSEUM) then
+			local prev = Auxiliary.__kaiser_orig_mzone
+			Auxiliary.__kaiser_orig_mzone = {
+				[0] = Duel.GetFieldGroupCount(0, LOCATION_MZONE, 0),
+				[1] = Duel.GetFieldGroupCount(1, LOCATION_MZONE, 0),
+			}
+			local ok, r1, r2 = pcall(base.GetMZoneCount, tp, mg, ...)
+			Auxiliary.__kaiser_orig_mzone = prev
+			if not ok then error(r1, 0) end
+			return r1, r2
+		end
+		return base.GetMZoneCount(tp, mg, ...)
 	end
 
 	-- provide Card.GetFlipEffect to retrieve the registered flip effect of a card
