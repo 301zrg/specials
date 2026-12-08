@@ -30,8 +30,11 @@ function c48130397.cost(e,tp,eg,ep,ev,re,r,rp,chk)
 end
 function c48130397.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then
-		--发动条件判断时给斗技场传一个参去判断格子
-		Duel.RegisterFlagEffect(tp,35059553,RESET_PHASE+PHASE_END,0,1)
+		--发动条件判断时给斗技场传一个参去判断格子（仅对方场上有怪兽时，避免0怪时误封超融合）
+		local kaiser_flag=Duel.GetFieldGroupCount(tp,0,LOCATION_MZONE)>0
+		if kaiser_flag then
+			Duel.RegisterFlagEffect(tp,35059553,RESET_PHASE+PHASE_END,0,1)
+		end
 		local chkf=tp
 		local mg1=Duel.GetFusionMaterial(tp):Filter(Card.IsOnField,nil)
 		local mg2=Duel.GetMatchingGroup(c48130397.filter0,tp,0,LOCATION_MZONE,nil)
@@ -46,7 +49,9 @@ function c48130397.target(e,tp,eg,ep,ev,re,r,rp,chk)
 				res=Duel.IsExistingMatchingCard(c48130397.filter2,tp,LOCATION_EXTRA,0,1,nil,e,tp,mg3,mf,chkf)
 			end
 		end
-		Duel.ResetFlagEffect(tp,35059553)
+		if kaiser_flag then
+			Duel.ResetFlagEffect(tp,35059553)
+		end
 		return res
 	end
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_EXTRA)
@@ -55,8 +60,11 @@ function c48130397.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	end
 end
 function c48130397.activate(e,tp,eg,ep,ev,re,r,rp)
-	--效果处理时给斗技场传一个参去判断格子
-	Duel.RegisterFlagEffect(tp,35059553,RESET_PHASE+PHASE_END,0,1)
+	--效果处理时给斗技场传一个参去判断格子（仅对方场上有怪兽时，避免0怪时误封超融合）
+	local kaiser_flag=Duel.GetFieldGroupCount(tp,0,LOCATION_MZONE)>0
+	if kaiser_flag then
+		Duel.RegisterFlagEffect(tp,35059553,RESET_PHASE+PHASE_END,0,1)
+	end
 	local chkf=tp
 	local mg1=Duel.GetFusionMaterial(tp):Filter(c48130397.filter3,nil,e)
 	local mg2=Duel.GetMatchingGroup(c48130397.filter1,tp,0,LOCATION_MZONE,nil,e)
@@ -90,5 +98,7 @@ function c48130397.activate(e,tp,eg,ep,ev,re,r,rp)
 		end
 		tc:CompleteProcedure()
 	end
-	Duel.ResetFlagEffect(tp,35059553)
+	if kaiser_flag then
+		Duel.ResetFlagEffect(tp,35059553)
+	end
 end

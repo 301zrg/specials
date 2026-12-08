@@ -33,11 +33,14 @@ function c35059553.initial_effect(c)
 	c:RegisterEffect(e4)
 end
 function c35059553.value(e,fp,rp,r)
-	if rp==e:GetHandlerPlayer() or r~=LOCATION_REASON_TOFIELD then return 7 end
-	--接受一个特定专属信号以判断特定卡诸如超融合在效果处理时的格子限制
-	local num = Duel.GetFlagEffect(rp,35059553)
-	local limit=Duel.GetFieldGroupCount(e:GetHandlerPlayer(),LOCATION_MZONE,0)
-	if num>0 then
+	local tp=e:GetHandlerPlayer()
+	if rp==tp or r~=LOCATION_REASON_TOFIELD then return 7 end
+	--接受一个特定专属信号以判断特定卡诸如超融合在效果处理时的格子限制，
+	--或由 special.lua 在 GetLocationCountFromEx/GetMZoneCount 临时 swap 前记录的原怪兽数
+	local num=Duel.GetFlagEffect(rp,35059553)
+	local orig=Auxiliary.__kaiser_orig_mzone and Auxiliary.__kaiser_orig_mzone[tp]
+	local limit=Duel.GetFieldGroupCount(tp,LOCATION_MZONE,0)
+	if num>0 or (orig and orig>0) then
 		return limit>=0 and limit or 7
 	else
 		return limit>0 and limit or 7
