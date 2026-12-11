@@ -20,6 +20,115 @@ function Auxiliary.PreloadUds()
 	base.RegisterEffect = Card.RegisterEffect
 	base.ChangePosition = Duel.ChangePosition
 
+	-- CalculateDamage skips the Core's normal pre-flip battle-position snapshot.
+	local calculateDamage, getBattlePosition = Duel.CalculateDamage, Card.GetBattlePosition
+	-- Both flags survive this battle's trip to the grave/banishment, but expire
+	-- at the real end of the damage step or when a card returns to the field.
+	local reset = RESET_EVENT+RESET_TOFIELD+RESET_TEMP_REMOVE+RESET_OVERLAY+RESET_MSCHANGE
+		+RESET_PHASE+PHASE_DAMAGE+PHASE_BATTLE+PHASE_END
+	local forcedPosition, attackPosition = 8687195, 60406591
+	local calculating = false
+	local tracking = false
+	local function markAttack(c)
+		if not c then return end
+		c:ResetFlagEffect(attackPosition)
+		if c:IsPosition(POS_FACEUP_ATTACK) then
+			c:RegisterFlagEffect(attackPosition, reset+RESET_TURN_SET, 0, 1)
+		end
+	end
+	local function listen(code, operation)
+		local effect = Effect.GlobalEffect()
+		effect:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+		effect:SetCode(code)
+		effect:SetOperation(operation)
+		Duel.RegisterEffect(effect, 0)
+	end
+
+	-- Only Velo and Sinister Seeds need the declaration and subsequent changes.
+	function Auxiliary.TrackBattleAttackPosition()
+		if tracking then return end
+		tracking = true
+		listen(EVENT_ATTACK_ANNOUNCE, function()
+			markAttack(Duel.GetAttacker())
+		end)
+		listen(EVENT_BE_BATTLE_TARGET, function()
+			markAttack(Duel.GetAttackTarget())
+		end)
+		local function check(c)
+			if c and not c:IsPosition(POS_FACEUP_ATTACK) then c:ResetFlagEffect(attackPosition) end
+		end
+		listen(EVENT_BATTLE_START, function()
+			check(Duel.GetAttacker())
+			check(Duel.GetAttackTarget())
+		end)
+		listen(EVENT_CHANGE_POS, function(e,tp,eg)
+			for c in Auxiliary.Next(eg) do check(c) end
+		end)
+		listen(EVENT_ATTACK_DISABLED, function()
+			local a, d = Duel.GetAttacker(), Duel.GetAttackTarget()
+			if a then a:ResetFlagEffect(attackPosition) end
+			if d then d:ResetFlagEffect(attackPosition) end
+		end)
+	end
+
+	local function snapshot(c, fresh)
+		if c then
+			local pos = base.GetPosition(c)
+			local marker
+			if tracking and fresh and pos == POS_FACEUP_ATTACK and c:GetFlagEffect(attackPosition)==0 then
+				marker = c:RegisterFlagEffect(attackPosition, reset+RESET_TURN_SET, 0, 1)
+			end
+			return c:RegisterFlagEffect(forcedPosition, reset, 0, 1, pos), marker
+		end
+	end
+	Duel.CalculateDamage = function(attacker, ...)
+		local target, newAttack = ...
+		if select("#", ...) == 0 or Auxiliary.GetValueType(attacker) ~= "Card"
+			or (target ~= nil and Auxiliary.GetValueType(target) ~= "Card") then
+			return calculateDamage(attacker, ...)
+		end
+		local current = Duel.GetAttacker()
+		if attacker == target or (not newAttack and (calculating or current and current:GetFlagEffect(forcedPosition)>0))
+			or not attacker:IsLocation(LOCATION_MZONE) or (target and not target:IsLocation(LOCATION_MZONE)) then
+			return calculateDamage(attacker, target, newAttack)
+		end
+		local outer = calculating
+		local a, attackMarker = snapshot(attacker, newAttack or attacker ~= current)
+		local d, targetMarker = snapshot(target, newAttack or target ~= Duel.GetAttackTarget())
+		calculating = true
+		local ok, err = pcall(calculateDamage, attacker, target, newAttack)
+		calculating = outer
+		if not ok then
+			a:Reset()
+			if d then d:Reset() end
+			if attackMarker then attackMarker:Reset() end
+			if targetMarker then targetMarker:Reset() end
+			error(err, 0)
+		end
+	end
+	Card.GetBattlePosition = function(c)
+		local phase = Duel.GetCurrentPhase()
+		if (phase == PHASE_DAMAGE or phase == PHASE_DAMAGE_CAL)
+			and (c == Duel.GetAttacker() or c == Duel.GetAttackTarget())
+			and (c:IsLocation(LOCATION_MZONE) or c:IsReason(REASON_BATTLE) and c:IsPreviousLocation(LOCATION_MZONE)) then
+			local pos = select(-1, c:GetFlagEffectLabel(forcedPosition))
+			if pos then return pos end
+		end
+		return getBattlePosition(c)
+	end
+
+	function Auxiliary.WasInAttackThroughoutBattle(c)
+		return c:GetFlagEffect(attackPosition)>0 and c:GetBattlePosition() == POS_FACEUP_ATTACK
+			and c:IsPreviousPosition(POS_FACEUP_ATTACK)
+	end
+
+	function Auxiliary.WasFaceupBeforeLeaving(c)
+		if c:IsReason(REASON_BATTLE) then
+			return bit.band(c:GetBattlePosition(), POS_FACEUP) ~= 0
+		end
+		return c:IsPreviousPosition(POS_FACEUP)
+	end
+
 	base.redirect_effects = {
 		[EFFECT_LEAVE_FIELD_REDIRECT] = true,
 		[EFFECT_TO_HAND_REDIRECT] = true,
