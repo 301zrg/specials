@@ -53,12 +53,28 @@ function c80604091.activate(e,tp,eg,ep,ev,re,r,rp)
 		else
 			Duel.MSet(tp,tc,true,nil)
 		end
-	else
-		--2011旧裁定：处理时无合法可通常召唤/里侧盖放怪兽时，向对方确认己方手牌并洗切
-		local hg=Duel.GetFieldGroup(tp,LOCATION_HAND,0)
-		if hg:GetCount()>0 then
-			Duel.ConfirmCards(1-tp,hg)
-			Duel.ShuffleHand(tp)
+	elseif c80604091.possible(tp) then
+		aux.Proof.Show(tp,1-tp,LOCATION_HAND)
+	end
+end
+function c80604091.tribute(c,tp)
+	if not Duel.IsPlayerCanRelease(tp,c,REASON_SUMMON) then return false end
+	-- 仅排除无条件不能作祭品的怪兽。限定种族等不能排除手中仍有合适的上级怪兽。
+	for _,e in ipairs({c:IsHasEffect(EFFECT_UNRELEASABLE_SUM)}) do
+		local v=e:GetValue()
+		if type(v)=="number" and v~=0 then return false end
+	end
+	return true
+end
+function c80604091.possible(tp)
+	if not Duel.IsPlayerCanMSet(tp) then
+		if not Duel.IsPlayerCanSummon(tp) then return false end
+		-- 召唤限制器只限制表侧召唤。沿用其计数条件，保留仍能盖放的情况。
+		for _,e in ipairs({Duel.IsPlayerAffectedByEffect(tp,EFFECT_CANNOT_SUMMON)}) do
+			if e:GetOwner():IsCode(23516703) and e:GetTarget()(e,nil,tp) then return false end
 		end
 	end
+	if Duel.GetLocationCount(tp,LOCATION_MZONE)>0 then return true end
+	local rg=Duel.GetMatchingGroup(c80604091.tribute,tp,LOCATION_MZONE,0,nil,tp)
+	return rg:GetCount()>0 and Duel.GetMZoneCount(tp,rg)>0
 end

@@ -59,12 +59,6 @@ end
 function c48948935.filter(c)
 	return c:IsCode(22610082) and not c:IsForbidden()
 end
-function c48948935.pubfilter(c,owner)
-	return c:IsCode(22610082) and c:IsFaceup() and c:GetOwner()==owner
-end
-function c48948935.ovfilter(c,owner)
-	return c:IsCode(22610082) and c:GetOwner()==owner
-end
 function c48948935.is_prohibited(code)
 	if not Auxiliary.__kinshi_list then return false end
 	for _,en in ipairs(Auxiliary.__kinshi_list) do
@@ -83,18 +77,7 @@ function c48948935.eqop(e,tp,eg,ep,ev,re,r,rp)
 			--2011旧裁定：若「禁止令」已公开宣言「遗言之假面」，公开信息已足以说明无法装备，不公开卡组
 			if c48948935.is_prohibited(22610082) then return end
 			--2011旧裁定：卡组无「遗言之假面」且公开区不足3张时，公开卡组确认并洗切
-			local pub_ct=Duel.GetMatchingGroupCount(c48948935.pubfilter,tp,LOCATION_ONFIELD+LOCATION_GRAVE+LOCATION_REMOVED,LOCATION_ONFIELD+LOCATION_GRAVE+LOCATION_REMOVED,nil,tp)
-			local xg=Duel.GetMatchingGroup(Card.IsType,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,nil,TYPE_XYZ)
-			local xtc=xg:GetFirst()
-			while xtc do
-				pub_ct=pub_ct+xtc:GetOverlayGroup():FilterCount(c48948935.ovfilter,nil,tp)
-				xtc=xg:GetNext()
-			end
-			local dg=Duel.GetFieldGroup(tp,LOCATION_DECK,0)
-			if pub_ct<3 and dg:GetCount()>0 then
-				Duel.ConfirmCards(1-tp,dg)
-				Duel.ShuffleDeck(tp)
-			end
+			if aux.Proof.Possible(tp,22610082) then aux.Proof.Show(tp,1-tp,LOCATION_DECK) end
 			return
 		end
 		if not Duel.Equip(tp,eqc,tc) then return end

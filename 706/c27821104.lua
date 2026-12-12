@@ -49,14 +49,6 @@ c27821104.deck_atk = {
     [1800] = {49721904, 95519486},
     [2100] = {83039729},
 }
-function c27821104.could_be_in_deck(atk, code)
-    for _, id in ipairs(c27821104.deck_atk[atk] or {}) do
-        if id ~= code then
-            return true
-        end
-    end
-    return false
-end
 function c27821104.activate(e, tp, eg, ep, ev, re, r, rp)
     if Duel.GetLocationCount(tp, LOCATION_MZONE) <= 0 then
         return
@@ -70,14 +62,8 @@ function c27821104.activate(e, tp, eg, ep, ev, re, r, rp)
     local sg = Duel.SelectMatchingCard(tp, c27821104.tfilter, tp, LOCATION_DECK, 0, 1, 1, nil, atk, tc:GetCode(), e, tp)
     if sg:GetCount() > 0 then
         Duel.SpecialSummon(sg, 0, tp, tp, false, false, POS_FACEUP)
-    elseif Duel.IsPlayerCanSpecialSummon(tp) and c27821104.could_be_in_deck(atk, tc:GetCode()) then
-        -- Nothing to summon, and public information cannot rule out a fitting monster:
-        -- the opponent may check the deck (old rulings: Charge of the Light Brigade 09/10/22,
-        -- Gravekeeper's Spy 09/04/02). Send only to 1-tp so the deck owner is not shown their own deck
-        -- (avoids leaking face-down banished cards such as Esper Girl).
-        local cg = Duel.GetFieldGroup(tp, LOCATION_DECK, 0)
-        Duel.ConfirmCards(1 - tp, cg)
-        Duel.ShuffleDeck(tp)
+    elseif aux.Proof.DeckSummon(tp, c27821104.deck_atk[atk] or {}, POS_FACEUP, tc:GetCode()) then
+        aux.Proof.Show(tp, 1 - tp, LOCATION_DECK)
     end
     local e1 = Effect.CreateEffect(e:GetHandler())
     e1:SetType(EFFECT_TYPE_FIELD + EFFECT_TYPE_CONTINUOUS)
