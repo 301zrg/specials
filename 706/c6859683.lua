@@ -17,9 +17,9 @@ function c6859683.target(e,tp,eg,ep,ev,re,r,rp,chk)
 end
 function c6859683.operation(e,tp,eg,ep,ev,re,r,rp)
 	local extra=Duel.GetFieldGroup(tp,0,LOCATION_EXTRA)
+	if extra:GetCount()>0 then Duel.ConfirmCards(tp,extra) end
 	local g=extra:Filter(Card.IsType,nil,TYPE_FUSION)
 	if g:GetCount()<2 then return end
-	Duel.ConfirmCards(tp,extra)
 	local rg=g:RandomSelect(tp,2)
 	Duel.SendtoGrave(rg,REASON_EFFECT)
 end
