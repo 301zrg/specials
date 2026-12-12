@@ -69,6 +69,26 @@ function Auxiliary.PreloadUds()
 		return base.NegateSummon(eg)
 	end
 
+	-- 硫酸のたまった落とし穴 (10/12/29)：同一连锁中反转后又盖回，原诱发仍可发动。
+	local function allowResetFlipTrigger(e)
+		if not e:IsHasType(EFFECT_TYPE_SINGLE) or not e:IsHasType(EFFECT_TYPE_TRIGGER_F|EFFECT_TYPE_TRIGGER_O)
+			or e:IsHasProperty(EFFECT_FLAG_SET_AVAILABLE) then return end
+		local prop,prop2 = e:GetProperty()
+		e:SetProperty(prop|EFFECT_FLAG_SET_AVAILABLE,prop2)
+		-- SET_AVAILABLE 也会放行里侧除外。仅在核对原反转效果的发动资格时检查区域与关联。
+		local target = e:GetTarget()
+		e:SetTarget(function(te,tp,eg,ep,ev,re,r,rp,chk,chkc)
+			if chk==0 and not chkc and te:GetCode()==EVENT_FLIP then
+				local tc = te:GetHandler()
+				if tc:IsFacedown() and (not tc:IsLocation(LOCATION_MZONE) or not tc:IsRelateToEffect(te)) then
+					return false
+				end
+			end
+			if target then return target(te,tp,eg,ep,ev,re,r,rp,chk,chkc) end
+			return chk==0 and not chkc
+		end)
+	end
+
 	--hook RegisterEffect 以将注册的反转效果全部放进自行维护的数组中并且将离场不去原区域的效果全部加上反转召唤被神警则不触发的条件
     Card.RegisterEffect = function(c, e, forced)
 		--召唤被无效计次的全局监听，第一次有卡注册效果时登记一次
@@ -76,6 +96,7 @@ function Auxiliary.PreloadUds()
 		if e and e.GetCode then
 			local e_code = e:GetCode()
 			if e_code == EVENT_FLIP then
+				allowResetFlipTrigger(e)
 				local cid = c:GetCode()
 				flip_effect_list[cid] = flip_effect_list[cid] or {}
 				table.insert(flip_effect_list[cid], e)
