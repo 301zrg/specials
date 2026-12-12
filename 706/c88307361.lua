@@ -88,7 +88,11 @@ function c88307361.distg(e,tp,eg,ep,ev,re,r,rp,chk)
 	end
 end
 function c88307361.disop(e,tp,eg,ep,ev,re,r,rp)
-	if Duel.NegateEffect(ev) and re:GetHandler():IsRelateToEffect(re) then
+	local rc=re:GetHandler()
+	if Duel.IsChainDisabled(ev) then return end
+	if rc:IsRelateToEffect(re) and (rc:IsDisabled() or rc:IsForbidden())
+		and not re:IsHasProperty(EFFECT_FLAG_CONTINUOUS_TARGET) then return end
+	if Duel.NegateEffect(ev) and rc:IsRelateToEffect(re) then
 		Duel.Destroy(eg,REASON_EFFECT)
 	end
 end

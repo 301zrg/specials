@@ -71,12 +71,9 @@ end
 function c93016201.activate1(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if e:GetLabel()~=1 then return end
-	local ct=Duel.GetChainInfo(0,CHAININFO_CHAIN_COUNT)
-	local te=Duel.GetChainInfo(ct-1,CHAININFO_TRIGGERING_EFFECT)
-	local tc=te:GetHandler()
-	if Duel.NegateEffect(ct-1) and tc:IsRelateToEffect(te) then
-		Duel.Destroy(tc,REASON_EFFECT)
-	end
+	local chain=Duel.GetChainInfo(0,CHAININFO_CHAIN_COUNT)-1
+	local te=Duel.GetChainInfo(chain,CHAININFO_TRIGGERING_EFFECT)
+	c93016201.disable(chain,te)
 end
 function c93016201.condition2(e,tp,eg,ep,ev,re,r,rp)
 	return Duel.GetCurrentChain()==0
@@ -109,7 +106,14 @@ function c93016201.target3(e,tp,eg,ep,ev,re,r,rp,chk)
 	end
 end
 function c93016201.activate3(e,tp,eg,ep,ev,re,r,rp)
-	if Duel.NegateEffect(ev) and re:GetHandler():IsRelateToEffect(re) then
-		Duel.Destroy(eg,REASON_EFFECT)
+	c93016201.disable(ev,re)
+end
+function c93016201.disable(chain,re)
+	local rc=re:GetHandler()
+	if Duel.IsChainDisabled(chain) then return end
+	if rc:IsRelateToEffect(re) and (rc:IsDisabled() or rc:IsForbidden())
+		and not re:IsHasProperty(EFFECT_FLAG_CONTINUOUS_TARGET) then return end
+	if Duel.NegateEffect(chain) and rc:IsRelateToEffect(re) then
+		Duel.Destroy(rc,REASON_EFFECT)
 	end
 end
