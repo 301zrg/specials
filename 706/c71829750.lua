@@ -21,9 +21,8 @@ function c71829750.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 	Duel.SetChainLimit(c71829750.chainlimit)
 end
 function c71829750.chainlimit(e,rp,tp)
-	local code=e:GetHandler():GetOriginalCode()
-	if code==93016201 then return e:GetCode()~=EVENT_CHAINING end
-	return code~=49010598 and code~=84749824 and code~=45041488 and code~=61257789
+	return e:GetCode()~=EVENT_CHAINING or e:IsHasType(EFFECT_TYPE_QUICK_F+EFFECT_TYPE_TRIGGER_F)
+		or not e:IsHasCategory(CATEGORY_NEGATE+CATEGORY_DISABLE)
 end
 function c71829750.spfilter(c,e,tp)
 	return c:IsLevelBelow(3) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)

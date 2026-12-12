@@ -18,7 +18,7 @@ function c9995766.initial_effect(c)
 	local e3=e2:Clone()
 	e3:SetCode(EFFECT_INDESTRUCTABLE_BATTLE)
 	c:RegisterEffect(e3)
-	--The 2010 ruling explicitly covers Mystical Space Typhoon and Breaker.
+	--Other face-up Continuous Traps cannot be selected for destruction.
 	local e4=e2:Clone()
 	e4:SetCode(EFFECT_CANNOT_BE_EFFECT_TARGET)
 	e4:SetTarget(function(e,c) return c:IsFaceup() and c9995766.infilter(e,c) end)
@@ -26,7 +26,7 @@ function c9995766.initial_effect(c)
 	c:RegisterEffect(e4)
 end
 function c9995766.targetlimit(e,re,rp)
-	return re:IsHasCategory(CATEGORY_DESTROY) and re:GetHandler():IsCode(5318639,71413901)
+	return re:IsHasProperty(EFFECT_FLAG_CARD_TARGET) and re:IsHasCategory(CATEGORY_DESTROY)
 end
 function c9995766.infilter(e,c)
 	return bit.band(c:GetType(),0x20004)==0x20004 and not c:IsCode(9995766)
