@@ -79,6 +79,13 @@ function Auxiliary.PreloadUds()
 				local cid = c:GetCode()
 				flip_effect_list[cid] = flip_effect_list[cid] or {}
 				table.insert(flip_effect_list[cid], e)
+			elseif e_code == EVENT_PHASE+PHASE_END then
+				local condition = e:GetCondition()
+				if condition and (condition == Auxiliary.SpiritReturnConditionForced
+						or condition == Auxiliary.SpiritReturnConditionOptional) then
+					-- Retain the standard Spirit return effect through temporary banishment (09/01/13).
+					e:SetReset(RESET_EVENT+RESETS_WITHOUT_TEMP_REMOVE+RESET_MSCHANGE+RESET_PHASE+PHASE_END)
+				end
 			elseif base.redirect_effects[e_code] then
 				local cid = c:GetCode()
 				--非大宇宙类对全场起作用的效果才执行以避免bug
