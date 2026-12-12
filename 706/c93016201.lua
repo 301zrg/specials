@@ -4,9 +4,8 @@ function c93016201.initial_effect(c)
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_ACTIVATE)
 	e1:SetCode(EVENT_FREE_CHAIN)
-	e1:SetCost(c93016201.cost1)
-	e1:SetTarget(c93016201.target1)
-	e1:SetOperation(c93016201.activate1)
+	-- Keep the core from attaching the on-field effect to a plain flip.
+	e1:SetOperation(aux.NULL)
 	c:RegisterEffect(e1)
 	--Activate(timing)
 	local e2=Effect.CreateEffect(c)
@@ -33,6 +32,7 @@ function c93016201.initial_effect(c)
 	--instant(chain)
 	local e4=Effect.CreateEffect(c)
 	e4:SetDescription(aux.Stringid(93016201,0))
+	e4:SetCategory(CATEGORY_DISABLE+CATEGORY_DESTROY)
 	e4:SetType(EFFECT_TYPE_QUICK_O)
 	e4:SetRange(LOCATION_SZONE)
 	e4:SetProperty(EFFECT_FLAG_BOTH_SIDE)
@@ -42,38 +42,11 @@ function c93016201.initial_effect(c)
 	e4:SetTarget(c93016201.target3)
 	e4:SetOperation(c93016201.activate3)
 	c:RegisterEffect(e4)
-end
-function c93016201.cost1(e,tp,eg,ep,ev,re,r,rp,chk)
-	if chk==0 then return true end
-	e:SetLabel(0)
-	if not Duel.CheckLPCost(tp,800) then return end
-	local ct=Duel.GetCurrentChain()
-	if ct==1 then return end
-	local pe=Duel.GetChainInfo(ct-1,CHAININFO_TRIGGERING_EFFECT)
-	if not pe:IsHasCategory(CATEGORY_SPECIAL_SUMMON) then return end
-	if not Duel.IsChainDisablable(ct-1) then return end
-	if Duel.SelectYesNo(tp,aux.Stringid(93016201,1)) then
-		Duel.PayLPCost(tp,800)
-		e:SetLabel(1)
-	end
-end
-function c93016201.target1(e,tp,eg,ep,ev,re,r,rp,chk)
-	if chk==0 then return true end
-	if e:GetLabel()~=1 then return end
-	local ct=Duel.GetCurrentChain()
-	local te=Duel.GetChainInfo(ct-1,CHAININFO_TRIGGERING_EFFECT)
-	local tc=te:GetHandler()
-	Duel.SetOperationInfo(0,CATEGORY_DISABLE,tc,1,0,0)
-	if tc:IsRelateToEffect(te) then
-		Duel.SetOperationInfo(0,CATEGORY_DESTROY,tc,1,0,0)
-	end
-end
-function c93016201.activate1(e,tp,eg,ep,ev,re,r,rp)
-	local c=e:GetHandler()
-	if e:GetLabel()~=1 then return end
-	local chain=Duel.GetChainInfo(0,CHAININFO_CHAIN_COUNT)-1
-	local te=Duel.GetChainInfo(chain,CHAININFO_TRIGGERING_EFFECT)
-	c93016201.disable(chain,te)
+	-- Flip and apply the negation as part of the card activation.
+	local e5=e4:Clone()
+	e5:SetType(EFFECT_TYPE_ACTIVATE)
+	e5:SetProperty(0)
+	c:RegisterEffect(e5)
 end
 function c93016201.condition2(e,tp,eg,ep,ev,re,r,rp)
 	return Duel.GetCurrentChain()==0
