@@ -1470,7 +1470,7 @@ function P.TagLockCost(p,c,trapCode)
 		return tc:IsFaceup() and tc:IsStatus(STATUS_EFFECT_ENABLED)
 	end,p,LOCATION_MZONE,0,1,ex)
 	if other then return 0 end
-	local ref=aux.GetValueType(c)=="Group" and c:GetFirst() or c
+	local ref=aux.GetValueType(c)=="Group" and c:Filter(Card.IsFaceup,nil):GetFirst() or c
 	if not ref or not ref:IsFaceup() then return 0 end
 	if trapCode==90846359 then
 		return P.Locked(90846359) and (ref:GetRace()<<8) or 0
