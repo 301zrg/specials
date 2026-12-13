@@ -529,15 +529,23 @@ function P.CopyZone(id)
 end
 
 -- Core 以固定池卡号试算种族、属性、表示形式等限制，不创建实体或查询暗牌。
-function P.CanSummon(p,id,pos,st)
+function P.IsKinshi(id)
+	for _,en in ipairs(aux.__kinshi_list or {}) do
+		if en.code==id and aux.KinshiAlive(en) then return true end
+	end
+	return false
+end
+function P.MatchCode(id,target)
+	return id==target or name(id)==target or name(id)==name(target)
+end
+function P.CanSummon(p,id,pos,st,targetp)
+	targetp=targetp or p
 	-- 奇迹反转士已有表侧同名时不能再出。
 	if id==131182 and Duel.IsExistingMatchingCard(function(c)
 		return c:IsFaceup() and c:IsCode(id)
-	end,p,LOCATION_ONFIELD,0,1,nil) then return false end
-	for _,en in ipairs(aux.__kinshi_list or {}) do
-		if en.code==id and aux.KinshiAlive(en) then return false end
-	end
-	return Duel.IsPlayerCanSpecialSummonMonster(p,id,nil,nil,nil,nil,nil,nil,nil,pos or POS_FACEUP,p,st or 0)
+	end,targetp,LOCATION_ONFIELD,0,1,nil) then return false end
+	if P.IsKinshi(id) then return false end
+	return Duel.IsPlayerCanSpecialSummonMonster(p,id,nil,nil,nil,nil,nil,nil,nil,pos or POS_FACEUP,targetp,st or 0)
 end
 -- 卡组封锁和次元要塞兵器是区域效果，无法用没有位置的试算卡判断。
 function P.Locked(code)
@@ -1351,7 +1359,8 @@ function P.DeckSummonCount(p,ids,need,pos,exclude,targetp)
 	targetp=targetp or p
 	if P.Locked(1149109) then return false end
 	if need>1 and Duel.IsPlayerAffectedByEffect(p,59822133) then return false end
-	if Duel.GetLocationCount(targetp,LOCATION_MZONE)<need or not Duel.IsPlayerCanSpecialSummon(p) then return false end
+	local mz=targetp==p and Duel.GetLocationCount(p,LOCATION_MZONE) or Duel.GetLocationCount(targetp,LOCATION_MZONE,p)
+	if mz<need or not Duel.IsPlayerCanSpecialSummon(p) then return false end
 	if P.Unknown(p,LOCATION_DECK)<need then return false end
 	if not ids then return true end
 	local counts=P.Counts(p)
@@ -1359,7 +1368,7 @@ function P.DeckSummonCount(p,ids,need,pos,exclude,targetp)
 	for _,id in ipairs(ids) do
 		if id~=exclude then
 			local left=P.Left(counts,id)
-			if left>0 and P.CanSummon(p,id,pos) then
+			if left>0 and P.CanSummon(p,id,pos,nil,targetp) then
 				total=total+left
 				if total>=need then return true end
 			end
@@ -1414,7 +1423,8 @@ function P.HandSummon(p,ids,pos,exclude,need,targetp)
 	need=need or 1
 	targetp=targetp or p
 	if need>1 and Duel.IsPlayerAffectedByEffect(p,59822133) then return false end
-	if Duel.GetLocationCount(targetp,LOCATION_MZONE)<need or not Duel.IsPlayerCanSpecialSummon(p) then return false end
+	local mz=targetp==p and Duel.GetLocationCount(p,LOCATION_MZONE) or Duel.GetLocationCount(targetp,LOCATION_MZONE,p)
+	if mz<need or not Duel.IsPlayerCanSpecialSummon(p) then return false end
 	if P.Unknown(p,LOCATION_HAND)<need then return false end
 	if not ids then return true end
 	local counts=P.Counts(p)
@@ -1422,7 +1432,7 @@ function P.HandSummon(p,ids,pos,exclude,need,targetp)
 	for _,id in ipairs(ids) do
 		if id~=exclude then
 			local left=P.Left(counts,id)
-			if left>0 and P.CanSummon(p,id,pos) then
+			if left>0 and P.CanSummon(p,id,pos,nil,targetp) then
 				total=total+left
 				if total>=need then return true end
 			end
@@ -2183,14 +2193,15 @@ function P.DeckSummonPred(p,pred,need,pos,ignoreCon,targetp)
 	targetp=targetp or p
 	if P.Locked(1149109) then return false end
 	if need>1 and Duel.IsPlayerAffectedByEffect(p,59822133) then return false end
-	if Duel.GetLocationCount(targetp,LOCATION_MZONE)<need or not Duel.IsPlayerCanSpecialSummon(p) then return false end
+	local mz=targetp==p and Duel.GetLocationCount(p,LOCATION_MZONE) or Duel.GetLocationCount(targetp,LOCATION_MZONE,p)
+	if mz<need or not Duel.IsPlayerCanSpecialSummon(p) then return false end
 	if P.Unknown(p,LOCATION_DECK)<need then return false end
 	local counts=P.Counts(p)
 	local total=0
 	for _,m in ipairs(P.GetCatalog()) do
 		if (m.tp&0x1)~=0 and (ignoreCon or (m.tp&0x2000080)==0) and pred(m) then
 			local left=P.Left(counts,m.id)
-			if left>0 and P.CanSummon(p,m.id,pos) then
+			if left>0 and P.CanSummon(p,m.id,pos,nil,targetp) then
 				total=total+left
 				if total>=need then return true end
 			end
@@ -2200,6 +2211,23 @@ function P.DeckSummonPred(p,pred,need,pos,ignoreCon,targetp)
 end
 function P.ConfirmDeckSummonPred(p,pred,pos,need,ignoreCon,targetp)
 	if P.DeckSummonPred(p,pred,need or 1,pos,ignoreCon,targetp) then P.Show(p,1-p,LOCATION_DECK) end
+end
+-- 选卡不要求怪兽区空位（如人海战术，超格送墓），仍校验卡组封锁与特召许可。
+function P.ConfirmDeckSummonNoZonePred(p,pred,need,pos,ignoreCon)
+	need=need or 1
+	if P.Locked(1149109) or not Duel.IsPlayerCanSpecialSummon(p) then return end
+	if P.Unknown(p,LOCATION_DECK)<need then return end
+	local counts=P.Counts(p)
+	local total=0
+	for _,m in ipairs(P.GetCatalog()) do
+		if (m.tp&0x1)~=0 and (ignoreCon or (m.tp&0x2000080)==0) and pred(m) then
+			local left=P.Left(counts,m.id)
+			if left>0 and P.CanSummon(p,m.id,pos) then
+				total=total+left
+				if total>=need then P.Show(p,1-p,LOCATION_DECK) return end
+			end
+		end
+	end
 end
 function P.DeckSummonSameNamePred(p,pred,need,pos,ignoreCon)
 	need=need or 2
@@ -2222,14 +2250,15 @@ function P.HandSummonPred(p,pred,need,pos,ignoreCon,targetp)
 	need=need or 1
 	targetp=targetp or p
 	if need>1 and Duel.IsPlayerAffectedByEffect(p,59822133) then return false end
-	if Duel.GetLocationCount(targetp,LOCATION_MZONE)<need or not Duel.IsPlayerCanSpecialSummon(p) then return false end
+	local mz=targetp==p and Duel.GetLocationCount(p,LOCATION_MZONE) or Duel.GetLocationCount(targetp,LOCATION_MZONE,p)
+	if mz<need or not Duel.IsPlayerCanSpecialSummon(p) then return false end
 	if P.Unknown(p,LOCATION_HAND)<need then return false end
 	local counts=P.Counts(p)
 	local total=0
 	for _,m in ipairs(P.GetCatalog()) do
 		if (m.tp&0x1)~=0 and (ignoreCon or (m.tp&0x2000080)==0) and pred(m) then
 			local left=P.Left(counts,m.id)
-			if left>0 and P.CanSummon(p,m.id,pos) then
+			if left>0 and P.CanSummon(p,m.id,pos,nil,targetp) then
 				total=total+left
 				if total>=need then return true end
 			end
@@ -2259,6 +2288,121 @@ function P.ConfirmHandActionPred(p,viewer,act,pred,need)
 				total=total+left
 				if total>=need then P.Show(p,viewer or (1-p),LOCATION_HAND) return end
 			end
+		end
+	end
+end
+-- 魔陷区放置/装备（宝玉兽、龙骑兵团装备、第一之棺、通灵盘等）：检查魔陷空位、禁止令与公开余量。
+function P.CanPlacePred(p,loc,pred,need)
+	need=need or 1
+	if Duel.GetLocationCount(p,LOCATION_SZONE)<need then return false end
+	if P.Unknown(p,loc)<need then return false end
+	local counts=P.Counts(p)
+	local total=0
+	for _,m in ipairs(P.GetCatalog()) do
+		if pred(m) and not P.IsKinshi(m.id) then
+			local left=P.Left(counts,m.id)
+			if left>0 then
+				total=total+left
+				if total>=need then return true end
+			end
+		end
+	end
+	return false
+end
+function P.ConfirmDeckPlacePred(p,viewer,pred,need)
+	if P.CanPlacePred(p,LOCATION_DECK,pred,need) then P.Show(p,viewer or (1-p),LOCATION_DECK) end
+end
+function P.ConfirmHandPlacePred(p,viewer,pred,need)
+	if P.CanPlacePred(p,LOCATION_HAND,pred,need) then P.Show(p,viewer or (1-p),LOCATION_HAND) end
+end
+-- 手牌通常召唤/盖放确认（沿用血之代偿已验收口径，并按谓词过滤等级与可解放祭品数）。
+local function normalTributeOk(c,p)
+	if not Duel.IsPlayerCanRelease(p,c,REASON_SUMMON) then return false end
+	for _,ef in ipairs({c:IsHasEffect(EFFECT_UNRELEASABLE_SUM)}) do
+		local v=ef:GetValue()
+		if type(v)=="number" and v~=0 then return false end
+	end
+	return true
+end
+function P.ConfirmHandNormalSummonPred(p,pred,noTribute)
+	if P.Unknown(p,LOCATION_HAND)<=0 then return end
+	local canMSet=Duel.IsPlayerCanMSet(p)
+	local canSum=Duel.IsPlayerCanSummon(p)
+	if canSum then
+		for _,ef in ipairs({Duel.IsPlayerAffectedByEffect(p,EFFECT_CANNOT_SUMMON)}) do
+			if ef:GetOwner():IsCode(23516703) and ef:GetTarget()(ef,nil,p) then canSum=false break end
+		end
+	end
+	if not canMSet and not canSum then return end
+	local mz=Duel.GetLocationCount(p,LOCATION_MZONE)
+	local rg=not noTribute and Duel.GetMatchingGroup(normalTributeOk,p,LOCATION_MZONE,0,nil,p) or nil
+	local rcnt=rg and rg:GetCount() or 0
+	local hasFreeOnTrib=rg and rcnt>0 and Duel.GetMZoneCount(p,rg)>0
+	local counts=P.Counts(p)
+	for _,m in ipairs(P.GetCatalog()) do
+		if (m.tp&TYPE_MONSTER)~=0 and (m.tp&0x2000080)==0 and pred(m) and not P.IsKinshi(m.id) and P.Left(counts,m.id)>0 then
+			local ok=false
+			if noTribute then
+				ok=mz>0
+			elseif m.lv<=4 then
+				ok=mz>0
+			elseif m.lv<=6 then
+				ok=rcnt>=1 and (mz>0 or hasFreeOnTrib)
+			else
+				ok=rcnt>=2 and (mz>0 or hasFreeOnTrib)
+			end
+			if ok then P.Show(p,1-p,LOCATION_HAND) return end
+		end
+	end
+end
+-- 从卡组直接发动场地魔法（终焉之地、最后胜地）：校验 EFFECT_CANNOT_ACTIVATE 与禁止令。
+function P.CanActivateField(p,id,sc)
+	if P.IsKinshi(id) then return false end
+	local mockCard={
+		IsType=function(_,t) return (t&(TYPE_SPELL+TYPE_FIELD))~=0 end,
+		GetType=function() return TYPE_SPELL+TYPE_FIELD end,
+		GetOriginalType=function() return TYPE_SPELL+TYPE_FIELD end,
+		IsCode=function(_,...) for _,c in ipairs({...}) do if P.MatchCode(id,c) then return true end end return false end,
+		GetCode=function() return id end,
+		GetOriginalCode=function() return id end,
+		GetOriginalCodeRule=function() return id end,
+		IsLocation=function(_,loc) return (loc&LOCATION_DECK)~=0 end,
+		GetLocation=function() return LOCATION_DECK end,
+		GetControler=function() return p end,
+		IsControler=function(_,pl) return pl==p end,
+		IsFacedown=function() return false end,
+		IsFaceup=function() return false end,
+		IsStatus=function() return false end,
+		IsSetCard=function(_,...) for _,s in ipairs({...}) do if P.HasSet(sc or 0,s) then return true end end return false end,
+	}
+	local mockTe={
+		IsHasType=function(_,t) return (t&EFFECT_TYPE_ACTIVATE)~=0 end,
+		IsActiveType=function(_,t) return (t&(TYPE_SPELL+TYPE_FIELD))~=0 end,
+		GetActiveType=function() return TYPE_SPELL+TYPE_FIELD end,
+		GetHandler=function() return mockCard end,
+		GetHandlerPlayer=function() return p end,
+		GetOwner=function() return mockCard end,
+		GetOwnerPlayer=function() return p end,
+	}
+	for _,ef in ipairs({Duel.IsPlayerAffectedByEffect(p,EFFECT_CANNOT_ACTIVATE)}) do
+		local v=ef:GetValue()
+		if type(v)=="number" then
+			if v~=0 then return false end
+		elseif type(v)=="function" then
+			local ok,res=pcall(v,ef,mockTe,p)
+			if ok and res then return false end
+		end
+	end
+	return true
+end
+function P.ConfirmDeckActivateFieldPred(p,viewer,pred)
+	if P.Unknown(p,LOCATION_DECK)<=0 then return end
+	local counts=P.Counts(p)
+	for _,m in ipairs(P.GetCatalog()) do
+		if (m.tp&(TYPE_SPELL+TYPE_FIELD))==(TYPE_SPELL+TYPE_FIELD) and pred(m)
+			and P.Left(counts,m.id)>0 and P.CanActivateField(p,m.id,m.sc) then
+			P.Show(p,viewer or (1-p),LOCATION_DECK)
+			return
 		end
 	end
 end
