@@ -46,6 +46,8 @@ function c84397023.op(e,tp,eg,ep,ev,re,r,rp)
 				Duel.RegisterEffect(e_reset,tp)
 			end
 		end
+	else
+		aux.Proof.ConfirmHandActionPred(tp,1-tp,nil,function(m) return (m.tp&TYPE_MONSTER)~=0 end)
 	end
 end
 function c84397023.rstcon(e,tp,eg,ep,ev,re,r,rp)
