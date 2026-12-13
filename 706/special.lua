@@ -113,7 +113,7 @@ function Auxiliary.PreloadUds()
 			if ev_map and ev_map[e_code]
 				and e:IsHasType(EFFECT_TYPE_SINGLE)
 				and e:IsHasType(EFFECT_TYPE_TRIGGER_F) then
-				Auxiliary.NonPublicTriggerAttach(c, e, base.RegisterEffect)
+				Auxiliary.NonPublicTriggerAttach(c, e)
 			end
 		end
         return res
@@ -415,11 +415,187 @@ function Auxiliary.NegActRegister()
 end
 
 --非公开区域自身必发诱发补偿（2012-09-21改判前旧裁定，见 _docs/old-rulings/非公开区域诱发核查/IMPLEMENTATION-PLAN.md）
---阶段1显式白名单：仅作用于已核对的具体卡号+事件，不全局劫持所有诱发
+--显式白名单：仅作用于已核对的具体卡号+事件，不全局劫持所有诱发
 Auxiliary.__nonpub_optin = Auxiliary.__nonpub_optin or {
+	-- EVENT_TO_GRAVE
+	[1804528] = { [EVENT_TO_GRAVE] = true }, -- 诅咒之棺
+	[3891471] = { [EVENT_TO_GRAVE] = true }, -- 念力调整
+	[4941482] = { [EVENT_TO_GRAVE] = true }, -- 密探蜘蛛
+	[6903857] = { [EVENT_TO_GRAVE] = true }, -- 强力破坏者
+	[7623640] = { [EVENT_TO_GRAVE] = true }, -- 暗黑界的导师 塞鲁利
+	[8730435] = { [EVENT_TO_GRAVE] = true }, -- 剑斗兽的斗器 恶魔之盾
+	[9373534] = { [EVENT_TO_GRAVE] = true }, -- 风魔手里剑
+	[10489311] = { [EVENT_TO_GRAVE] = true }, -- 英雄奖章
+	[11021521] = { [EVENT_TO_GRAVE] = true }, -- 招财猫王
+	[11159464] = { [EVENT_TO_GRAVE] = true }, -- 霍普异虫
+	[11324436] = { [EVENT_TO_GRAVE] = true }, -- 电蛇
+	[11548522] = { [EVENT_TO_GRAVE] = true }, -- 迷犬 小栗子
+	[12160911] = { [EVENT_TO_GRAVE] = true }, -- 灾厄之像
+	[13108445] = { [EVENT_TO_GRAVE] = true }, -- 宝石骑士·蓝玉
+	[13314457] = { [EVENT_TO_GRAVE] = true }, -- 深海大鳗
+	[13455953] = { [EVENT_TO_GRAVE] = true }, -- 极星灵 矮人
+	[13944422] = { [EVENT_TO_GRAVE] = true }, -- 贪食龙
+	[14730606] = { [EVENT_TO_GRAVE] = true }, -- 常春藤束缚
+	[15169262] = { [EVENT_TO_GRAVE] = true }, -- 熔岩炎树海的妖女
 	[15341821] = { [EVENT_TO_GRAVE] = true }, -- 蒲公英狮
+	[16226786] = { [EVENT_TO_GRAVE] = true }, -- 深渊的暗杀者
+	[17589298] = { [EVENT_TO_GRAVE] = true }, -- 纳祭之剑
+	[18282103] = { [EVENT_TO_GRAVE] = true }, -- 魔轰神兽 甘纳许
+	[19439119] = { [EVENT_TO_GRAVE] = true }, -- 魔轰神 克露丝
+	[19959742] = { [EVENT_TO_GRAVE] = true }, -- 遗式贝
+	[23558733] = { [EVENT_TO_GRAVE] = true }, -- 凤凰石蒜花
+	[24221808] = { [EVENT_TO_GRAVE] = true }, -- 精神超载恶魔
+	[24643836] = { [EVENT_TO_GRAVE] = true }, -- 扰乱魔术
+	[25343017] = { [EVENT_TO_GRAVE] = true }, -- 寡默的念力祭司
+	[25407406] = { [EVENT_TO_GRAVE] = true }, -- 剑斗兽的斗器 短剑
+	[25847467] = { [EVENT_TO_GRAVE] = true }, -- 暗黑界的刺客 卡其
 	[26202165] = { [EVENT_TO_GRAVE] = true }, -- 三眼怪
-	[58996430] = { [EVENT_TO_GRAVE] = true }, -- 光道兽 沃尔夫（自体特召对照）
+	[26533075] = { [EVENT_TO_GRAVE] = true }, -- 保安球
+	[28143906] = { [EVENT_TO_GRAVE] = true }, -- 霞谷的大怪鸟
+	[32539892] = { [EVENT_TO_GRAVE] = true }, -- 伊比
+	[32619583] = { [EVENT_TO_GRAVE] = true }, -- 暗黑界的军神 希尔瓦
+	[33413638] = { [EVENT_TO_GRAVE] = true }, -- 蟑螂骑士
+	[33731070] = { [EVENT_TO_GRAVE] = true }, -- 暗黑界的尖兵 贝基
+	[34004470] = { [EVENT_TO_GRAVE] = true }, -- 大土星
+	[34193084] = { [EVENT_TO_GRAVE] = true }, -- 来自黑暗的恐怖
+	[34230233] = { [EVENT_TO_GRAVE] = true }, -- 暗黑界的龙神 格拉法
+	[34664411] = { [EVENT_TO_GRAVE] = true }, -- 幸运之铁斧
+	[35618486] = { [EVENT_TO_GRAVE] = true }, -- 侵入魔鬼的先锐
+	[36039163] = { [EVENT_TO_GRAVE] = true }, -- 企鹅骑士
+	[36042004] = { [EVENT_TO_GRAVE] = true }, -- 小角龙
+	[36484016] = { [EVENT_TO_GRAVE] = true }, -- 奇迹同调融合
+	[36870345] = { [EVENT_TO_GRAVE] = true }, -- 龙骑兵团-小标枪龙
+	[37457534] = { [EVENT_TO_GRAVE] = true }, -- 古代的机械战车
+	[41160595] = { [EVENT_TO_GRAVE] = true }, -- 神召魔法
+	[41859700] = { [EVENT_TO_GRAVE] = true }, -- 燃藻
+	[43002864] = { [EVENT_TO_GRAVE] = true }, -- 爬虫妖女守卫者
+	[43906884] = { [EVENT_TO_GRAVE] = true }, -- 黑羽-地雷
+	[46037213] = { [EVENT_TO_GRAVE] = true }, -- 守护者·特莱斯
+	[46710683] = { [EVENT_TO_GRAVE] = true }, -- 黑羽-银盾之密史脱拉
+	[46967601] = { [EVENT_TO_GRAVE] = true }, -- 诅咒纸符
+	[47297616] = { [EVENT_TO_GRAVE] = true }, -- 光与暗之龙
+	[47766694] = { [EVENT_TO_GRAVE] = true }, -- 荒野的大龙卷
+	[48716139] = { [EVENT_TO_GRAVE] = true }, -- 草薙剑
+	[48948935] = { [EVENT_TO_GRAVE] = true }, -- 假面魔兽 死亡护法师
+	[50278554] = { [EVENT_TO_GRAVE] = true }, -- 废铁双生龙
+	[50418970] = { [EVENT_TO_GRAVE] = true }, -- 灵魂火阵
+	[51232472] = { [EVENT_TO_GRAVE] = true }, -- 暗黑界的策士 格林
+	[52496105] = { [EVENT_TO_GRAVE] = true }, -- 剑斗兽的斗器 护臂
+	[52824910] = { [EVENT_TO_GRAVE] = true }, -- 帝王翔风龙
+	[56223084] = { [EVENT_TO_GRAVE] = true }, -- 针弹翻车鱼
+	[56399890] = { [EVENT_TO_GRAVE] = true }, -- 魔轰神兽 凯希
+	[56460688] = { [EVENT_TO_GRAVE] = true }, -- 异次元隔离机
+	[57116033] = { [EVENT_TO_GRAVE] = true }, -- 羽翼栗子球
+	[57793869] = { [EVENT_TO_GRAVE] = true }, -- 邪神 抹灭者
+	[58324930] = { [EVENT_TO_GRAVE] = true }, -- 破戒僧 鸾亲
+	[58551308] = { [EVENT_TO_GRAVE] = true }, -- 暗黑使魔
+	[58996430] = { [EVENT_TO_GRAVE] = true }, -- 光道兽 沃尔夫
+	[59965151] = { [EVENT_TO_GRAVE] = true }, -- 死体守卫者
+	[60228941] = { [EVENT_TO_GRAVE] = true }, -- 暗黑界的术师 丝诺
+	[62499965] = { [EVENT_TO_GRAVE] = true }, -- Z-ONE
+	[62950604] = { [EVENT_TO_GRAVE] = true }, -- 沉默的念力男巫
+	[63665875] = { [EVENT_TO_GRAVE] = true }, -- 哥布林僵尸
+	[64047146] = { [EVENT_TO_GRAVE] = true }, -- 独角兽之角
+	[64306248] = { [EVENT_TO_GRAVE] = true }, -- 骷髅颜瓢虫
+	[64379430] = { [EVENT_TO_GRAVE] = true }, -- 终焉之精灵
+	[65169794] = { [EVENT_TO_GRAVE] = true }, -- 黑项链
+	[65810489] = { [EVENT_TO_GRAVE] = true }, -- 黄金邪神像
+	[67048711] = { [EVENT_TO_GRAVE] = true }, -- 7
+	[67227834] = { [EVENT_TO_GRAVE] = true }, -- 魔术咒文书
+	[69750546] = { [EVENT_TO_GRAVE] = true }, -- 火山鹿弹
+	[70054514] = { [EVENT_TO_GRAVE] = true }, -- 暗海救生圈
+	[70821187] = { [EVENT_TO_GRAVE] = true }, -- 再生木乃伊
+	[70969517] = { [EVENT_TO_GRAVE] = true }, -- 幻兽 巨岩蜥
+	[71200730] = { [EVENT_TO_GRAVE] = true }, -- 出于黑暗的绝望
+	[71616908] = { [EVENT_TO_GRAVE] = true }, -- 宝石骑士·紫晶
+	[73648243] = { [EVENT_TO_GRAVE] = true }, -- 沙沼怪
+	[74115234] = { [EVENT_TO_GRAVE] = true }, -- 八尺勾玉
+	[75041269] = { [EVENT_TO_GRAVE] = true }, -- 幽狱之时计塔
+	[75043725] = { [EVENT_TO_GRAVE] = true }, -- 冥界的使者
+	[75560629] = { [EVENT_TO_GRAVE] = true, [EVENT_REMOVE] = true }, -- 打火石
+	[75673220] = { [EVENT_TO_GRAVE] = true }, -- 龙口花
+	[76614003] = { [EVENT_TO_GRAVE] = true }, -- 暗黑修理师
+	[76774528] = { [EVENT_TO_GRAVE] = true }, -- 废铁龙
+	[77330185] = { [EVENT_TO_GRAVE] = true }, -- XX-剑士 加尔塞姆
+	[78004197] = { [EVENT_TO_GRAVE] = true }, -- 暗黑界的武神 高尔德
+	[79080761] = { [EVENT_TO_GRAVE] = true }, -- 巨石终极龙
+	[79126789] = { [EVENT_TO_GRAVE] = true }, -- 暗黑界的狩人 布劳
+	[79718768] = { [EVENT_TO_GRAVE] = true }, -- 急转直下
+	[79814787] = { [EVENT_TO_GRAVE] = true }, -- 传说的白石
+	[82888408] = { [EVENT_TO_GRAVE] = true }, -- 魔轰神兽 刻耳柏拉
+	[83239739] = { [EVENT_TO_GRAVE] = true }, -- 牡蛎大王
+	[84177693] = { [EVENT_TO_GRAVE] = true }, -- 神圣天使
+	[84926738] = { [EVENT_TO_GRAVE] = true }, -- 雷仙人
+	[84932271] = { [EVENT_TO_GRAVE] = true }, -- 贾特里克普斯异虫
+	[85087012] = { [EVENT_TO_GRAVE] = true }, -- 卡片炮击士
+	[85166216] = { [EVENT_TO_GRAVE] = true }, -- 恩惠之像
+	[85771019] = { [EVENT_TO_GRAVE] = true }, -- 堕天使 阿斯蒙蒂斯
+	[90654356] = { [EVENT_TO_GRAVE] = true }, -- 暗黑翼龙
+	[91250514] = { [EVENT_TO_GRAVE] = true }, -- 绕舌怪
+	[91580102] = { [EVENT_TO_GRAVE] = true }, -- 爬虫妖怒
+	[92361635] = { [EVENT_TO_GRAVE] = true }, -- 原子废铁龙
+	[92450185] = { [EVENT_TO_GRAVE] = true }, -- 限速解除
+	[94667532] = { [EVENT_TO_GRAVE] = true }, -- 机械犬 小栗子
+	[95453143] = { [EVENT_TO_GRAVE] = true }, -- 百眼龙
+	[95750695] = { [EVENT_TO_GRAVE] = true }, -- 超二重召唤
+	[97651498] = { [EVENT_TO_GRAVE] = true }, -- 魔轰神 路里
+	[98495314] = { [EVENT_TO_GRAVE] = true }, -- 执念之剑
+	[99013397] = { [EVENT_TO_GRAVE] = true }, -- 剑斗兽的斗器 长戟
+	[99070951] = { [EVENT_TO_GRAVE] = true }, -- 念之少女
+	[99458769] = { [EVENT_TO_GRAVE] = true }, -- 暗黑界的魔神 雷恩
+	-- EVENT_DESTROYED
+	[131182] = { [EVENT_DESTROYED] = true }, -- 奇迹反转士
+	[7736719] = { [EVENT_DESTROYED] = true }, -- 空气循环机
+	[13995824] = { [EVENT_DESTROYED] = true }, -- 流电双角兽
+	[15935204] = { [EVENT_DESTROYED] = true }, -- 风暴召唤师
+	[16751086] = { [EVENT_DESTROYED] = true }, -- 暖虫
+	[21908319] = { [EVENT_DESTROYED] = true }, -- 平庸鬼的自爆装置
+	[39892082] = { [EVENT_DESTROYED] = true }, -- 气球蜥蜴
+	[41517968] = { [EVENT_DESTROYED] = true }, -- 元素英雄 暗辉侠
+	[45801022] = { [EVENT_DESTROYED] = true }, -- 电气狐猴
+	[46897277] = { [EVENT_DESTROYED] = true }, -- 电气狐
+	[64163367] = { [EVENT_DESTROYED] = true }, -- 「A」细胞培养装置
+	[79798060] = { [EVENT_DESTROYED] = true }, -- 地缚神 卡拉伊瓦
+	[83039729] = { [EVENT_DESTROYED] = true }, -- 六武众的师范
+	-- EVENT_LEAVE_FIELD
+	[2377034] = { [EVENT_LEAVE_FIELD] = true }, -- 新炎狱刺猬
+	[4404099] = { [EVENT_LEAVE_FIELD] = true }, -- 潜伏海底的深海龙
+	[10875327] = { [EVENT_LEAVE_FIELD] = true }, -- 地缚神 阿斯利亚·皮斯科
+	[18096222] = { [EVENT_LEAVE_FIELD] = true }, -- 二重推进器
+	[20686759] = { [EVENT_LEAVE_FIELD] = true }, -- 变形斗士·老式发动机
+	[24943456] = { [EVENT_LEAVE_FIELD] = true }, -- 科技属 强力角斗士
+	[29612557] = { [EVENT_LEAVE_FIELD] = true }, -- 旋风回力镖
+	[40854197] = { [EVENT_LEAVE_FIELD] = true }, -- 元素英雄 绝对零度侠
+	[43642620] = { [EVENT_LEAVE_FIELD] = true }, -- 猛犸僵尸
+	[47126872] = { [EVENT_LEAVE_FIELD] = true }, -- 时空警察
+	[58185394] = { [EVENT_LEAVE_FIELD] = true }, -- 巨大平庸鬼
+	[63789924] = { [EVENT_LEAVE_FIELD] = true }, -- 盗贼的烟玉
+	[94303232] = { [EVENT_LEAVE_FIELD] = true }, -- 阻碍星
+	[98239899] = { [EVENT_LEAVE_FIELD] = true }, -- 附锁链的爆弹
+	[98558751] = { [EVENT_LEAVE_FIELD] = true }, -- 科技属 奇妙魔术师
+	-- EVENT_RELEASE
+	[16268841] = { [EVENT_RELEASE] = true }, -- 卓尔加
+	[48505422] = { [EVENT_RELEASE] = true }, -- 真六武众-竹刀
+	[55818463] = { [EVENT_RELEASE] = true }, -- 死王 巫妖大君
+	[72237166] = { [EVENT_RELEASE] = true }, -- 帝王的牲祭
+	-- EVENT_BE_MATERIAL
+	[11287364] = { [EVENT_BE_MATERIAL] = true }, -- 速攻扳手骑士
+	[15653824] = { [EVENT_BE_MATERIAL] = true }, -- 骷髅骑士
+	[25652655] = { [EVENT_BE_MATERIAL] = true }, -- 变更同调士
+	[31175914] = { [EVENT_BE_MATERIAL] = true }, -- 攻击吸取者
+	[34659866] = { [EVENT_BE_MATERIAL] = true }, -- 暗海救生艇
+	[37300735] = { [EVENT_BE_MATERIAL] = true }, -- 科技属 喷气猎鹰
+	[40348946] = { [EVENT_BE_MATERIAL] = true }, -- 高超同调士
+	[43014054] = { [EVENT_BE_MATERIAL] = true }, -- 恶狂战士
+	[49808196] = { [EVENT_BE_MATERIAL] = true }, -- 代谢吸食怪
+	[52900379] = { [EVENT_BE_MATERIAL] = true }, -- 黑羽-追风之艾莉婕
+	[58685438] = { [EVENT_BE_MATERIAL] = true }, -- 二角兽
+	[73837870] = { [EVENT_BE_MATERIAL] = true }, -- 阳光妖精
+	[92676637] = { [EVENT_BE_MATERIAL] = true }, -- 调和支援士
+	[94079037] = { [EVENT_BE_MATERIAL] = true }, -- 采矿鼹鼠
+	[96182448] = { [EVENT_BE_MATERIAL] = true }, -- 氮素同调士
+	-- EVENT_REMOVE
+	[28297833] = { [EVENT_REMOVE] = true }, -- 死灵之颜
 }
 Auxiliary.__nonpub_relay_meta = Auxiliary.__nonpub_relay_meta or setmetatable({}, { __mode = "k" })
 Auxiliary.__nonpub_probed = Auxiliary.__nonpub_probed or setmetatable({}, { __mode = "k" })
@@ -470,6 +646,8 @@ function Auxiliary.NonPublicDispatch(e, tp, eg, ep, ev, re, r, rp)
 			local te = orig_eff:Clone()
 			Auxiliary.__nonpub_relay_meta[te] = rec
 			te:SetCode(relay_code)
+			te:SetLabel(table.unpack(rec.labels))
+			te:SetLabelObject(rec.label_object)
 			local p1, p2 = orig_eff:GetProperty()
 			te:SetProperty(bit.bor(p1 or 0, EFFECT_FLAG_EVENT_PLAYER), p2 or 0)
 			te:SetCondition(function(e2, tp2, eg2, ep2, ev2, re2, r2, rp2)
@@ -483,15 +661,8 @@ function Auxiliary.NonPublicDispatch(e, tp, eg, ep, ev, re, r, rp)
 			end
 			local orig_tg = orig_eff:GetTarget()
 			te:SetTarget(function(e2, tp2, eg2, ep2, ev2, re2, r2, rp2, chk, chkc)
-				if chk == 0 then
-					if orig_tg then
-						return orig_tg(e2, tp2, rec.eg, rec.ep, rec.ev, rec.re, rec.r, rec.rp, chk, chkc)
-					end
-					return true
-				end
-				if orig_tg then
-					orig_tg(e2, tp2, rec.eg, rec.ep, rec.ev, rec.re, rec.r, rec.rp, chk, chkc)
-				end
+				local result = Auxiliary.NonPublicTarget(rec, orig_tg, e2, tp2, chk, chkc)
+				if chk == 0 then return result end
 				--释放人工卡片关联：防止透破拔/天罚误操作非公开区卡片，并使自体特召类结算时 IsRelateToEffect 为 false
 				e2:GetHandler():ReleaseEffectRelation(e2)
 			end)
@@ -508,43 +679,102 @@ function Auxiliary.NonPublicDispatch(e, tp, eg, ep, ev, re, r, rp)
 	end
 end
 
-function Auxiliary.NonPublicTriggerAttach(c, orig_eff, raw_reg)
+-- 移区会清除翻转标记、装备和素材信息。仅在用到这些数据的中继上替换相应检查。
+function Auxiliary.NonPublicSnapshot(rec, cid)
+	local c = rec.card
+	if cid == 3891471 or cid == 84926738 or cid == 84932271 or cid == 58551308 then
+		if c:GetFlagEffect(cid) == 0 then return false end
+		rec.had_flag = true
+		if cid == 3891471 then rec.damage = c:GetFlagEffectLabel(cid) * 400 end
+	elseif cid == 15935204 or cid == 43642620 or cid == 58185394 then
+		rec.victim = c:GetPreviousControler()
+		rec.damage = cid == 15935204 and c:GetAttack() or (cid == 43642620 and 1900 or 2500)
+	elseif cid == 20686759 then
+		rec.equip_damage = math.max(0, c:GetPreviousEquipTarget():GetBaseAttack())
+	elseif cid == 40348946 or cid == 43014054 then
+		rec.sync = c:GetReasonCard()
+		rec.sync_id = rec.sync:GetFieldID()
+		rec.requires_sync = cid == 40348946
+	elseif cid == 16268841 then
+		rec.tribute = c:GetReasonCard()
+		if not rec.tribute then return false end
+	end
+	return true
+end
+
+function Auxiliary.NonPublicTarget(rec, target, e, tp, chk, chkc)
+	if rec.sync then
+		local tc = rec.sync
+		local valid = tc:GetFieldID() == rec.sync_id and tc:IsFaceup() and tc:IsLocation(LOCATION_MZONE)
+		if chk == 0 then return not rec.requires_sync or valid end
+		if valid then Duel.SetTargetCard(tc) end
+		if not rec.requires_sync then
+			Duel.SetTargetPlayer(rec.rp)
+			Duel.SetTargetParam(2000)
+			Duel.SetOperationInfo(0, CATEGORY_DAMAGE, nil, 0, rec.rp, 2000)
+		end
+	elseif rec.damage then
+		if chk == 0 then return true end
+		local p = rec.victim or tp
+		Duel.SetTargetPlayer(p)
+		Duel.SetTargetParam(rec.damage)
+		Duel.SetOperationInfo(0, CATEGORY_DAMAGE, nil, 0, p, rec.damage)
+	elseif rec.equip_damage then
+		if chk == 0 then return true end
+		e:SetLabel(rec.equip_damage)
+		Duel.SetOperationInfo(0, CATEGORY_DAMAGE, nil, 0, PLAYER_ALL, rec.equip_damage)
+	elseif chk == 0 and not chkc and (rec.had_flag or rec.tribute) then
+		return rec.had_flag or rec.success
+	elseif target then
+		return target(e, tp, rec.eg, rec.ep, rec.ev, rec.re, rec.r, rec.rp, chk, chkc)
+	else
+		return true
+	end
+end
+
+-- 卓尔加的原检查依赖本次上级召唤成功或盖放事件，连锁结束时 CheckEvent 已失效。
+function Auxiliary.NonPublicWatchTribute()
+	if Auxiliary.__nonpub_tribute then return end
+	Auxiliary.__nonpub_tribute = true
+	for _, code in ipairs({EVENT_SUMMON_SUCCESS, EVENT_MSET}) do
+		local watch = Effect.GlobalEffect()
+		watch:SetType(EFFECT_TYPE_FIELD + EFFECT_TYPE_CONTINUOUS)
+		watch:SetCode(code)
+		watch:SetOperation(function(e, tp, eg)
+			for _, rec in ipairs(Auxiliary.__nonpub_pending) do
+				if rec.tribute and eg and eg:IsContains(rec.tribute) then rec.success = true end
+			end
+		end)
+		Duel.RegisterEffect(watch, 0)
+	end
+end
+
+-- 只在原生条件成立时记录一次。念力祭司等的条件会消费标签，不能在第二个探针里再调用。
+function Auxiliary.NonPublicTriggerAttach(c, orig_eff)
 	Auxiliary.__nonpub_probed[orig_eff] = true
-	local e_code = orig_eff:GetCode()
-	local probe = Effect.CreateEffect(c)
-	probe:SetType(EFFECT_TYPE_SINGLE + EFFECT_TYPE_CONTINUOUS)
-	probe:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
-	probe:SetCode(e_code)
-	probe:SetOperation(function(pe, tp, eg, ep, ev, re, r, rp)
-		if Duel.GetCurrentChain() == 0 then return end
-		local hc = pe:GetHandler()
-		--触发瞬间已在非公开区的原生已放行，无需补偿
-		if Auxiliary.NonPublicIsHidden(hc) then return end
-		local orig_tp
-		if orig_eff:IsHasProperty(EFFECT_FLAG_EVENT_PLAYER) and (ep == 0 or ep == 1) then
-			orig_tp = ep
-		elseif hc:IsReason(REASON_TEMPORARY) then
-			orig_tp = hc:GetPreviousControler()
-		else
-			orig_tp = hc:GetControler()
+	Auxiliary.NonPublicEnsureGlobal()
+	local cid = c:GetOriginalCode()
+	if cid == 16268841 then Auxiliary.NonPublicWatchTribute() end
+	local condition = orig_eff:GetCondition()
+	orig_eff:SetCondition(function(e, tp, eg, ep, ev, re, r, rp)
+		if condition and not condition(e, tp, eg, ep, ev, re, r, rp) then return false end
+		-- 单卡后续 Clone 可能沿用这个条件，不能替副本登记本次事件。
+		if e ~= orig_eff or Duel.GetCurrentChain() == 0 or Auxiliary.NonPublicIsHidden(c) then
+			return true
 		end
-		local orig_con = orig_eff:GetCondition()
-		if orig_con and not orig_con(orig_eff, orig_tp, eg, ep, ev, re, r, rp) then
-			return
+		if e:IsHasProperty(EFFECT_FLAG_EVENT_PLAYER) and (ep == 0 or ep == 1) then
+			tp = ep
+		elseif c:IsReason(REASON_TEMPORARY) then
+			tp = c:GetPreviousControler()
 		end
-		Auxiliary.NonPublicEnsureGlobal()
-		Auxiliary.__nonpub_pending[#Auxiliary.__nonpub_pending + 1] = {
-			card = hc,
-			orig_eff = orig_eff,
-			orig_loc = hc:GetLocation(),
-			orig_tp = orig_tp,
-			eg = eg,
-			ep = ep,
-			ev = ev,
-			re = re,
-			r = r,
-			rp = rp,
+		local rec = {
+			card = c, orig_eff = e, orig_loc = c:GetLocation(), orig_tp = tp,
+			eg = eg, ep = ep, ev = ev, re = re, r = r, rp = rp,
+			labels = {e:GetLabel()}, label_object = e:GetLabelObject(),
 		}
+		if Auxiliary.NonPublicSnapshot(rec, cid) then
+			Auxiliary.__nonpub_pending[#Auxiliary.__nonpub_pending + 1] = rec
+		end
+		return true
 	end)
-	raw_reg(c, probe, true)
 end
