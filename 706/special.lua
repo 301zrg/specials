@@ -19,6 +19,15 @@ function Auxiliary.PreloadUds()
 	base.NegateSummon = Duel.NegateSummon
 	base.RegisterEffect = Card.RegisterEffect
 	base.ChangePosition = Duel.ChangePosition
+	base.CreateEffect = Effect.CreateEffect
+	-- 一次性懒挂载仪式工厂包装：AddRitualProcUltimate 内先调 Effect.CreateEffect 再调 RitualUltimateOperation，
+	-- 首次创建效果时 procedure.lua 已加载完毕，立刻包装 Auxiliary.RitualUltimateOperation 并还原原函数，
+	-- 彻底保证 31 张通用仪式魔法无论首卡或常规加载均 100% 参数等价且零重复包装。
+	Effect.CreateEffect = function(c)
+		Effect.CreateEffect = base.CreateEffect
+		if Auxiliary.ProofRitualHook then Auxiliary.ProofRitualHook() end
+		return base.CreateEffect(c)
+	end
 
 	base.redirect_effects = {
 		[EFFECT_LEAVE_FIELD_REDIRECT] = true,
@@ -73,8 +82,6 @@ function Auxiliary.PreloadUds()
     Card.RegisterEffect = function(c, e, forced)
 		--召唤被无效计次的全局监听，第一次有卡注册效果时登记一次
 		Auxiliary.NegActRegister()
-		--仪式通用工厂的非公开信息确认包装（procedure.lua 在 utility.lua 之后加载，故在首次注册时懒初始化）
-		if Auxiliary.ProofRitualInit then Auxiliary.ProofRitualInit(c, e) end
 		if e and e.GetCode then
 			local e_code = e:GetCode()
 			if e_code == EVENT_FLIP then
@@ -1491,34 +1498,72 @@ function P.TagLockConfirm(p,lockVal,g,legacyIsAttr)
 	if diff then P.Show(p,1-p,LOCATION_DECK) end
 end
 
+local ritualAttr={
+	[3627449]=0x10,[4849037]=0x01,[5405694]=0x01,[10789972]=0x10,[11877465]=0x02,[21496848]=0x02,
+	[26932788]=0x01,[30208479]=0x20,[30243636]=0x20,[30646525]=0x20,[31890399]=0x20,[33951077]=0x01,
+	[44665365]=0x10,[45222299]=0x02,[46427957]=0x10,[49064413]=0x20,[57272170]=0x02,[60258960]=0x04,
+	[61757117]=0x10,[62337487]=0x02,[62420419]=0x10,[64631466]=0x20,[65393205]=0x20,[69123138]=0x20,
+	[72426662]=0x20,[73398797]=0x10,[84385264]=0x01,[86327225]=0x10,[90844184]=0x20,[91782219]=0x02,
+	[97642679]=0x20,[99414168]=0x10,[99721536]=0x20,
+}
+
+-- 提取单张公开素材针对目标仪式怪兽（已知 Card 对象 rc，或未知潜在卡号 rid+目标等级 lv）的合法仪式等级选项表。
+-- 正确处理 Card.GetRitualLevel（含高低 16 位双等级）及 1103 全部 3 张 EFFECT_RITUAL_LEVEL 供物（34334692/29888389/47106439）。
+local function ritualMatOptions(c,rc,rid,targetLv)
+	if rc then
+		if not c:IsCanBeRitualMaterial(rc) then return nil end
+		local raw=c:GetRitualLevel(rc)
+		local lv1=raw&0xffff
+		local lv2=raw>>16
+		if lv2>0 and lv2~=lv1 then
+			return lv1>0 and {lv1,lv2} or {lv2}
+		end
+		return lv1>0 and {lv1} or nil
+	end
+	local baseLv=c:GetLevel()
+	local opts={}
+	if baseLv>0 then opts[1]=baseLv end
+	if c:IsHasEffect(EFFECT_RITUAL_LEVEL) and rid and targetLv and targetLv>0 then
+		local code=c:GetOriginalCode()
+		local rAttr=ritualAttr[rid] or 0
+		if (code==34334692 and rAttr==ATTRIBUTE_DARK)
+			or ((code==29888389 or code==47106439) and rAttr==ATTRIBUTE_WATER) then
+			if baseLv~=targetLv then opts[#opts+1]=targetLv end
+		end
+	end
+	return #opts>0 and opts or nil
+end
+
 -- 仪式等级组合公开可行性判断：
--- 给定目标等级 lv、比较方式 cmp("Equal"/"Greater")、公开素材等级列表 pubLvs（含是否占场标记），
--- 以及最多 unkMats 张未知手牌素材 + setCount 张可解放己方盖怪（每张未知素材等级 ∈ [1,12]），
+-- 给定目标等级 lv、比较方式 cmp("Equal"/"Greater")、公开素材卡片列表（区分占己方场格与否），
+-- 以及最多 unkHandMats 张未知手牌素材 + setCount 张可解放己方盖怪（未知素材等级 ∈ [1,12] 或供物直接满星），
 -- 判断是否存在至少一种合法组合满足条件（满场时须至少用 1 只己方场上可解放怪兽）。
-local function canFormRitual(lv,cmp,pubFieldLvs,pubOtherLvs,unkHandMats,setCount,needField)
+local function canFormRitual(lv,cmp,pubFieldCards,pubOtherCards,unkHandMats,setCount,needField,rc,rid)
 	if lv<=0 then return false end
-	-- 构造公开素材所有可达的 (sum, usedField) 状态（sum 截断到 lv+1 以便 Greater 剪枝）
-	local cap=cmp=="Equal" and lv or lv
+	local cap=lv
 	local dp={[0]=needField and 1 or 3} -- bit1: no-field-used, bit2: field-used
-	local function addItem(w,isField)
-		if w<=0 then return end
+	local function addCard(c,isField)
+		local opts=ritualMatOptions(c,rc,rid,lv)
+		if not opts then return end
 		local nxt={}
 		for s,mask in pairs(dp) do
 			nxt[s]=(nxt[s] or 0)|mask
-			local ns=s+w
-			if cmp=="Greater" and ns>cap then ns=cap end
-			if ns<=cap then
-				local nmask=isField and 2 or mask
-				nxt[ns]=(nxt[ns] or 0)|nmask
+			for _,w in ipairs(opts) do
+				if w>0 then
+					local ns=s+w
+					if cmp=="Greater" and ns>cap then ns=cap end
+					if ns<=cap then
+						local nmask=isField and 2 or mask
+						nxt[ns]=(nxt[ns] or 0)|nmask
+					end
+				end
 			end
 		end
 		dp=nxt
 	end
-	for _,w in ipairs(pubFieldLvs) do addItem(w,true) end
-	for _,w in ipairs(pubOtherLvs) do addItem(w,false) end
-	-- 对每个可达状态 (s, mask)，检查补上 0..unkHandMats 张手牌素材与 0..setCount 张盖怪能否达标
+	for _,c in ipairs(pubFieldCards) do addCard(c,true) end
+	for _,c in ipairs(pubOtherCards) do addCard(c,false) end
 	for s,mask in pairs(dp) do
-		-- 尝试用 kSet 张盖怪 (0..setCount) 与 kHand 张未知手牌 (0..unkHandMats)
 		for kSet=0,setCount do
 			local hasField=((mask&2)~=0) or (kSet>0)
 			if not needField or hasField then
@@ -1543,7 +1588,7 @@ local function canFormRitual(lv,cmp,pubFieldLvs,pubOtherLvs,unkHandMats,setCount
 end
 
 -- 通用仪式工厂(31 张)及遗式世传的禁断秘术(28429121)结算失败确认：
--- 基于公开素材、未知手牌张数与己方里侧盖怪精确推导可行性，能公开排除时绝不看手牌或盖怪。
+-- 基于公开素材（按实体去重、公开手牌不重复计入）、GetRitualLevel 与己方里侧盖怪精确推导可行性。
 function P.Ritual(e,p,filter,level_function,greater_or_equal,summon_location,grave_filter,mat_filter,rids,allowSet,handIsMat)
 	if not Duel.IsPlayerCanSpecialSummon(p) then return end
 	if Duel.GetFieldGroupCount(p,LOCATION_HAND,0)==0 then return end
@@ -1551,50 +1596,43 @@ function P.Ritual(e,p,filter,level_function,greater_or_equal,summon_location,gra
 	rids=rids or ritualMap[code] or allRituals
 	local cmp=greater_or_equal or ritualCmp[code] or "Greater"
 	local needField=Duel.GetLocationCount(p,LOCATION_MZONE)<=0
-	-- 收集公开可用素材：表侧己方怪兽区、公开手牌（若 handIsMat~=false）、墓地 grave_filter
-	local pubFieldLvs,pubOtherLvs={},{}
-	local mzone=Duel.GetFieldGroup(p,LOCATION_MZONE,0)
+	-- 分区收集公开素材卡片并按实体去重
+	local pubFieldCards,pubOppFieldCards,pubHandCards,pubGraveCards={},{},{},{}
 	local setCount=0
-	for c in aux.Next(mzone) do
+	for c in aux.Next(Duel.GetFieldGroup(p,LOCATION_MZONE,0)) do
 		if c:IsReleasable() and (not mat_filter or mat_filter(c,e,p)) then
 			if c:IsFaceup() then
-				local lv=c:GetLevel()
-				if lv>0 then table.insert(pubFieldLvs,lv) end
+				table.insert(pubFieldCards,c)
 			elseif allowSet~=false then
 				setCount=setCount+1
 			end
 		end
 	end
-	-- 禁断秘术(28429121)还可用对方表侧可解放怪兽（但不腾己方格子）
 	if code==28429121 then
 		for c in aux.Next(Duel.GetFieldGroup(p,0,LOCATION_MZONE)) do
 			if c:IsFaceup() and c:GetLevel()>0 and not c:IsImmuneToEffect(e) and c:IsReleasable() then
-				table.insert(pubOtherLvs,c:GetLevel())
+				table.insert(pubOppFieldCards,c)
 			end
 		end
 	end
-	if needField and #pubFieldLvs==0 and setCount==0 then return end
+	if needField and #pubFieldCards==0 and setCount==0 then return end
 	local hand=Duel.GetFieldGroup(p,LOCATION_HAND,0)
 	if handIsMat~=false then
 		for c in aux.Next(hand) do
 			if P.Known(c) and c:IsType(TYPE_MONSTER) and c:IsReleasable() and (not mat_filter or mat_filter(c,e,p)) then
-				local lv=c:GetLevel()
-				if lv>0 then table.insert(pubOtherLvs,lv) end
+				table.insert(pubHandCards,c)
 			end
 		end
 	end
-	if grave_filter and Duel.IsPlayerCanRemove(p) then
-		for c in aux.Next(Duel.GetFieldGroup(p,LOCATION_GRAVE,0)) do
-			if c:GetLevel()>0 and c:IsType(TYPE_MONSTER) and c:IsAbleToRemove() and grave_filter(c) then
-				table.insert(pubOtherLvs,c:GetLevel())
-			end
-		end
-	end
-	-- 同时检查墓地自带 EFFECT_EXTRA_RITUAL_MATERIAL（如仪式魔人）
+	-- 墓地素材严格按实体去重（同时满足 grave_filter 与 EFFECT_EXTRA_RITUAL_MATERIAL 只计一次）
 	if Duel.IsPlayerCanRemove(p) then
+		local seenGrave={}
 		for c in aux.Next(Duel.GetFieldGroup(p,LOCATION_GRAVE,0)) do
-			if c:IsHasEffect(EFFECT_EXTRA_RITUAL_MATERIAL) and c:GetLevel()>0 and c:IsAbleToRemove() then
-				table.insert(pubOtherLvs,c:GetLevel())
+			if not seenGrave[c] and c:GetLevel()>0 and c:IsType(TYPE_MONSTER) and c:IsAbleToRemove() then
+				if (grave_filter and grave_filter(c)) or c:IsHasEffect(EFFECT_EXTRA_RITUAL_MATERIAL) then
+					seenGrave[c]=true
+					table.insert(pubGraveCards,c)
+				end
 			end
 		end
 	end
@@ -1603,20 +1641,25 @@ function P.Ritual(e,p,filter,level_function,greater_or_equal,summon_location,gra
 			and (not filter or filter(c,e,p,false))
 			and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_RITUAL,p,false,true)
 	end
+	local function buildOther(handSource,excludeCard)
+		local out={}
+		for _,c in ipairs(pubOppFieldCards) do table.insert(out,c) end
+		for _,c in ipairs(pubGraveCards) do table.insert(out,c) end
+		if handIsMat~=false and handSource then
+			for _,c in ipairs(handSource) do
+				if c~=excludeCard then table.insert(out,c) end
+			end
+		end
+		return out
+	end
 	local unkHand=P.Unknown(p,LOCATION_HAND)
-	-- 判断当前公开信息下是否仍有可能完成仪式召唤
 	local canFromKnown=false
 	for c in aux.Next(hand) do
 		if P.Known(c) and validRitual(c) then
 			local lv=level_function and level_function(c) or (ritualLv[c:GetOriginalCode()] or c:GetOriginalLevel())
-			-- 扣除公开手牌中这张仪式怪兽自身（若它被算进了 pubOtherLvs）
-			local otherLvs={}
-			local skipped=false
-			for _,w in ipairs(pubOtherLvs) do
-				if not skipped and w==c:GetLevel() then skipped=true else table.insert(otherLvs,w) end
-			end
 			local hm=handIsMat~=false and unkHand or 0
-			if canFormRitual(lv,cmp,pubFieldLvs,otherLvs,hm,setCount,needField) then
+			local otherCards=buildOther(pubHandCards,c)
+			if canFormRitual(lv,cmp,pubFieldCards,otherCards,hm,setCount,needField,c,c:GetOriginalCode()) then
 				canFromKnown=true
 				break
 			end
@@ -1626,10 +1669,11 @@ function P.Ritual(e,p,filter,level_function,greater_or_equal,summon_location,gra
 	if not canFromKnown and unkHand>0 then
 		local counts=P.Counts(p)
 		local hm=handIsMat~=false and (unkHand-1) or 0
+		local otherCards=buildOther(pubHandCards,nil)
 		for _,id in ipairs(rids) do
 			if P.Left(counts,id)>0 and P.CanSummon(p,id,POS_FACEUP,SUMMON_TYPE_RITUAL) then
 				local lv=ritualLv[id] or 0
-				if canFormRitual(lv,cmp,pubFieldLvs,pubOtherLvs,hm,setCount,needField) then
+				if canFormRitual(lv,cmp,pubFieldCards,otherCards,hm,setCount,needField,nil,id) then
 					canFromUnk=true
 					break
 				end
@@ -1637,27 +1681,25 @@ function P.Ritual(e,p,filter,level_function,greater_or_equal,summon_location,gra
 		end
 	end
 	if not canFromKnown and not canFromUnk then return end
-	-- 仅当需要确认未知手牌时才确认（如禁断秘术手牌不作素材且已有公开合法仪式怪兽则跳过手牌）
 	if unkHand>0 and (handIsMat~=false or not canFromKnown) then
 		P.Show(p,1-p,LOCATION_HAND)
 	end
 	if allowSet==false or setCount==0 then return end
-	-- 手牌已完全公开，重算：是否确实存在手牌仪式怪兽，加入盖怪后可能凑出合法等级？
+	-- 手牌已完全公开，仅从当前手牌重新收集手牌素材，绝不叠加旧 pubHandCards
+	local fullHandMats={}
+	if handIsMat~=false then
+		for hc in aux.Next(hand) do
+			if hc:IsType(TYPE_MONSTER) and hc:IsReleasable() and (not mat_filter or mat_filter(hc,e,p)) then
+				table.insert(fullHandMats,hc)
+			end
+		end
+	end
 	local needCheckSet=false
 	for c in aux.Next(hand) do
 		if validRitual(c) then
 			local lv=level_function and level_function(c) or (ritualLv[c:GetOriginalCode()] or c:GetOriginalLevel())
-			local otherLvs={}
-			if handIsMat~=false then
-				for hc in aux.Next(hand) do
-					if hc~=c and hc:IsType(TYPE_MONSTER) and hc:IsReleasable() and (not mat_filter or mat_filter(hc,e,p)) then
-						local hlv=hc:GetLevel()
-						if hlv>0 then table.insert(otherLvs,hlv) end
-					end
-				end
-			end
-			for _,w in ipairs(pubOtherLvs) do table.insert(otherLvs,w) end
-			if canFormRitual(lv,cmp,pubFieldLvs,otherLvs,0,setCount,needField) then
+			local otherCards=buildOther(fullHandMats,c)
+			if canFormRitual(lv,cmp,pubFieldCards,otherCards,0,setCount,needField,c,c:GetOriginalCode()) then
 				needCheckSet=true
 				break
 			end
@@ -1669,20 +1711,47 @@ function P.Ritual(e,p,filter,level_function,greater_or_equal,summon_location,gra
 end
 
 -- 高等仪式术(46052429)结算失败确认：
--- 检查次元要塞兵器(1596508)卡组送墓限制、主卡组未知张数与仪式怪兽等级精确可行性；
--- 手牌已有公开合法仪式怪兽时跳过手牌直接查主组，否则先查手牌再决定是否查主组；绝不查额外与场怪。
+-- 基于 1103 完整通常怪兽候选集合与公开剩余副本，用有界背包 DP 精确判断主卡组是否存在合法等级组合，
+-- 彻底取消 unkDeck*8>=lv 近似；同时检查次元要塞兵器(1596508)卡组送墓限制。
 function P.RitualHigh(e,p)
 	if Duel.GetLocationCount(p,LOCATION_MZONE)<=0 or not Duel.IsPlayerCanSpecialSummon(p)
 		or not Duel.IsPlayerCanSendtoGrave(p) or P.Locked(1596508) then return end
 	local unkDeck=P.Unknown(p,LOCATION_DECK)
 	if Duel.GetFieldGroupCount(p,LOCATION_HAND,0)==0 or unkDeck==0 then return end
+	local counts=P.Counts(p)
+	-- 按 1103 完整非禁通常怪兽统计各等级(1..8)的公开剩余副本数
+	local avail={}
+	for _,m in ipairs(P.GetCatalog()) do
+		if (m.tp&0x11)==0x11 and m.lv>=1 and m.lv<=8 then
+			local left=P.Left(counts,m.id)
+			if left>0 then avail[m.lv]=(avail[m.lv] or 0)+left end
+		end
+	end
+	-- 有界背包 DP：检查能否从剩余通常怪兽中选 1..unkDeck 张恰好凑出等级和 == targetLv
+	local function deckCanMatch(targetLv)
+		if targetLv<1 then return false end
+		local minCards={[0]=0}
+		for lv=1,8 do
+			local cnt=math.min(avail[lv] or 0,unkDeck)
+			if cnt>0 and lv<=targetLv then
+				local nxt={}
+				for s,used in pairs(minCards) do nxt[s]=used end
+				for s,used in pairs(minCards) do
+					for k=1,cnt do
+						local ns=s+lv*k
+						local nu=used+k
+						if ns>targetLv or nu>unkDeck then break end
+						if not nxt[ns] or nu<nxt[ns] then nxt[ns]=nu end
+					end
+				end
+				minCards=nxt
+			end
+		end
+		return minCards[targetLv]~=nil and minCards[targetLv]>=1 and minCards[targetLv]<=unkDeck
+	end
 	local function validRitual(c)
 		return bit.band(c:GetType(),0x81)==0x81
 			and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_RITUAL,p,false,true)
-	end
-	-- 1103 主卡组通常怪兽等级涵盖 1..8，且各等级均有大量非禁卡；unkDeck 张未知牌最多凑出 unkDeck*8 星
-	local function deckCanMatch(lv)
-		return lv>=1 and unkDeck>=1 and unkDeck*8>=lv
 	end
 	local hand=Duel.GetFieldGroup(p,LOCATION_HAND,0)
 	local knownValid=hand:IsExists(function(c) return P.Known(c) and validRitual(c) and deckCanMatch(c:GetLevel()) end,1,nil)
@@ -1691,7 +1760,6 @@ function P.RitualHigh(e,p)
 		return
 	end
 	if P.Unknown(p,LOCATION_HAND)==0 then return end
-	local counts=P.Counts(p)
 	local possible=false
 	for _,id in ipairs(allRituals) do
 		local lv=ritualLv[id] or 0
@@ -1707,63 +1775,22 @@ function P.RitualHigh(e,p)
 	end
 end
 
--- 懒包装 procedure.lua 的 AddRitualProcUltimate，零单卡侵入覆盖 31 张已审核通用仪式魔法。
--- 使用重入守卫彻底防止工厂内 RegisterEffect 导致的重复包装，且不依赖 ACTIVITY_SPSUMMON 计数。
-local inRitualFactory=false
-function Auxiliary.ProofRitualInit(c,e)
-	if not Auxiliary.__proof_ritual_hooked and Auxiliary.AddRitualProcUltimate then
-		Auxiliary.__proof_ritual_hooked=true
-		local base_add=Auxiliary.AddRitualProcUltimate
-		Auxiliary.AddRitualProcUltimate=function(rc,filter,level_function,greater_or_equal,summon_location,grave_filter,mat_filter,pause,extra_operation,extra_target)
-			if not rc or not ritualMap[rc:GetOriginalCode()] then
-				return base_add(rc,filter,level_function,greater_or_equal,summon_location,grave_filter,mat_filter,pause,extra_operation,extra_target)
-			end
-			local orig_extra=extra_operation
-			local wrapped_extra=function(e2,tp2,eg2,ep2,ev2,re2,r2,rp2,tc,mat)
-				if orig_extra then orig_extra(e2,tp2,eg2,ep2,ev2,re2,r2,rp2,tc,mat) end
-				if not tc then
-					P.Ritual(e2,tp2,filter,level_function,greater_or_equal,summon_location,grave_filter,mat_filter)
-				end
-			end
-			inRitualFactory=true
-			local eff=base_add(rc,filter,level_function,greater_or_equal,summon_location,grave_filter,mat_filter,pause,wrapped_extra,extra_target)
-			inRitualFactory=false
-			if eff then
-				Auxiliary.__proof_ritual_effs=Auxiliary.__proof_ritual_effs or setmetatable({},{__mode="k"})
-				Auxiliary.__proof_ritual_effs[eff]=true
-			end
-			return eff
-		end
-	end
-	if inRitualFactory then
-		if e then
-			Auxiliary.__proof_ritual_effs=Auxiliary.__proof_ritual_effs or setmetatable({},{__mode="k"})
-			Auxiliary.__proof_ritual_effs[e]=true
-		end
-		return
-	end
-	-- 首卡兜底：仅当对局第一张加载的卡恰为 31 张通用仪式魔法之一且其激活效果在钩子就绪前创建时，
-	-- 按该卡原参数重构等价的 RitualUltimateOperation，绝不重复包装、不依赖活动计数。
-	if c and e and ritualMap[c:GetOriginalCode()] and e:IsHasType(EFFECT_TYPE_ACTIVATE) then
-		Auxiliary.__proof_ritual_effs=Auxiliary.__proof_ritual_effs or setmetatable({},{__mode="k"})
-		if Auxiliary.__proof_ritual_effs[e] then return end
-		Auxiliary.__proof_ritual_effs[e]=true
-		local code=c:GetOriginalCode()
-		local rids=ritualMap[code]
-		local cmp=ritualCmp[code] or "Greater"
-		local lfn=(code==8198712 or code==46159582 or code==59820352 or code==69035382) and Card.GetLevel or Card.GetOriginalLevel
-		local flt=function(mc)
-			for _,id in ipairs(rids) do if mc:IsCode(id) then return true end end
-			return false
-		end
-		local orig_extra=(code==27383110 and c27383110 and c27383110.extraop) or nil
+-- 一次性包装 procedure.lua 的 Auxiliary.RitualUltimateOperation：
+-- 由 PreloadUds 挂在首次 Effect.CreateEffect 上，在任意卡片（包括首卡为仪式魔法）调用 RitualUltimateOperation 前
+-- 完成包装并还原 Effect.CreateEffect；100% 透传原全部参数，零硬编码、零重复包装，仅对 31 张已审核仪式魔法生效。
+function Auxiliary.ProofRitualHook()
+	if Auxiliary.__proof_ritual_hooked or not Auxiliary.RitualUltimateOperation then return end
+	Auxiliary.__proof_ritual_hooked=true
+	local base_op=Auxiliary.RitualUltimateOperation
+	Auxiliary.RitualUltimateOperation=function(filter,level_function,greater_or_equal,summon_location,grave_filter,mat_filter,extra_operation)
+		local orig_extra=extra_operation
 		local wrapped_extra=function(e2,tp2,eg2,ep2,ev2,re2,r2,rp2,tc,mat)
 			if orig_extra then orig_extra(e2,tp2,eg2,ep2,ev2,re2,r2,rp2,tc,mat) end
-			if not tc then P.Ritual(e2,tp2,flt,lfn,cmp,LOCATION_HAND,nil,nil,rids) end
+			if not tc and ritualMap[e2:GetHandler():GetOriginalCode()] then
+				P.Ritual(e2,tp2,filter,level_function,greater_or_equal,summon_location,grave_filter,mat_filter)
+			end
 		end
-		if Auxiliary.RitualUltimateOperation then
-			e:SetOperation(Auxiliary.RitualUltimateOperation(flt,lfn,cmp,LOCATION_HAND,nil,nil,wrapped_extra))
-		end
+		return base_op(filter,level_function,greater_or_equal,summon_location,grave_filter,mat_filter,wrapped_extra)
 	end
 end
 end

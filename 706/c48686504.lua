@@ -19,7 +19,7 @@ end
 function c48686504.cost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return Duel.CheckReleaseGroup(tp,c48686504.costfilter,1,nil,tp) end
 	local g=Duel.SelectReleaseGroup(tp,c48686504.costfilter,1,1,nil,tp)
-	e:SetLabel(aux.Proof.TagLockCost(tp,g:GetFirst(),53334471))
+	e:SetLabel(aux.Proof.TagLockCost(tp,g:GetFirst()))
 	Duel.Release(g,REASON_COST)
 end
 function c48686504.filter(c,e,tp)
@@ -35,7 +35,7 @@ function c48686504.operation(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.SelectMatchingCard(tp,c48686504.filter,tp,LOCATION_DECK,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
-		aux.Proof.TagLockConfirm(tp,e:GetLabel(),g,true)
+		aux.Proof.TagLockConfirm(tp,e:GetLabel(),g)
 	else
 		aux.Proof.ConfirmDeckSummon(tp,c48686504.plants,POS_FACEUP)
 	end

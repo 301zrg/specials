@@ -29,7 +29,7 @@ end
 function c4253484.spcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
 	if chk==0 then return c:IsAbleToDeckAsCost() end
-	e:SetLabel(aux.Proof.TagLockCost(tp,c,90846359))
+	e:SetLabel(aux.Proof.TagLockCost(tp,c))
 	Duel.SendtoDeck(c,nil,SEQ_DECKSHUFFLE,REASON_COST)
 end
 function c4253484.filter(c,e,tp)
@@ -49,7 +49,7 @@ function c4253484.spop(e,tp,eg,ep,ev,re,r,rp)
 	if tc then
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 		tc:RegisterFlagEffect(tc:GetOriginalCode(),RESET_EVENT+RESETS_STANDARD+RESET_DISABLE,0,0)
-		aux.Proof.TagLockConfirm(tp,e:GetLabel(),tc,false)
+		aux.Proof.TagLockConfirm(tp,e:GetLabel(),tc)
 	else
 		aux.Proof.ConfirmDeckSummon(tp,c4253484.gb_ids,POS_FACEUP,4253484,1)
 	end
