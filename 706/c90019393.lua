@@ -13,6 +13,7 @@ function c90019393.initial_effect(c)
 end
 function c90019393.cost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():IsReleasable() end
+	e:SetLabel(aux.Proof.TagLockCost(tp,e:GetHandler()))
 	Duel.Release(e:GetHandler(),REASON_COST)
 end
 function c90019393.filter(c,e,tp)
@@ -28,6 +29,7 @@ function c90019393.operation(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.SelectMatchingCard(tp,c90019393.filter,tp,LOCATION_DECK,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
+		aux.Proof.TagLockConfirm(tp,e:GetLabel(),g)
 	else
 		aux.Proof.ConfirmDeckSummon(tp,{27126980,54620698,76908448,91731841},POS_FACEUP)
 	end

@@ -23,6 +23,6 @@ function c73628505.activate(e,tp,eg,ep,ev,re,r,rp)
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
 		Duel.ConfirmCards(1-tp,g)
 	else
-		aux.Proof.ConfirmDeckSearch(tp,1-tp)
+		aux.Proof.ConfirmDeckSearchPred(tp,1-tp,function(m) return ((m.tp&(TYPE_FIELD))~=0) end)
 	end
 end

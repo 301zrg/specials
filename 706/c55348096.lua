@@ -22,6 +22,6 @@ function c55348096.activate(e,tp,eg,ep,ev,re,r,rp)
 	if g:GetCount()>0 then
 		Duel.SendtoGrave(g,REASON_EFFECT)
 	else
-		aux.Proof.ConfirmDeckGrave(1-tp,tp)
+		aux.Proof.ConfirmDeckGravePred(1-tp,tp,function(m) return ((m.tp&(TYPE_EQUIP))~=0) end)
 	end
 end

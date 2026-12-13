@@ -27,6 +27,6 @@ function c23401839.op(e,tp,eg,ep,ev,re,r,rp)
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
 		Duel.ConfirmCards(1-tp,g)
 	else
-		aux.Proof.ConfirmDeckSearch(tp,1-tp)
+		aux.Proof.ConfirmDeckSearchPred(tp,1-tp,function(m) return ((m.tp&0x81)==0x81) end)
 	end
 end

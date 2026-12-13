@@ -38,6 +38,6 @@ function c95026693.activate(e,tp,eg,ep,ev,re,r,rp)
 		local dam=math.floor(g:GetFirst():GetAttack()/2)
 		Duel.Damage(1-tp,dam,REASON_EFFECT)
 	else
-		aux.Proof.ConfirmDeckRemove(tp,1-tp)
+		aux.Proof.ConfirmDeckRemovePred(tp,1-tp,function(m) return ((m.race&(RACE_PYRO))~=0) end)
 	end
 end

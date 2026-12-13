@@ -22,6 +22,6 @@ function c81439173.activate(e,tp,eg,ep,ev,re,r,rp)
 	if g:GetCount()>0 then
 		Duel.SendtoGrave(g,REASON_EFFECT)
 	else
-		aux.Proof.ConfirmDeckGrave(tp,1-tp)
+		aux.Proof.ConfirmDeckGravePred(tp,1-tp,function(m) return ((m.tp&(TYPE_MONSTER))~=0) end)
 	end
 end

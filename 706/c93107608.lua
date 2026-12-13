@@ -29,6 +29,6 @@ function c93107608.operation(e,tp,eg,ep,ev,re,r,rp)
 	if g:GetCount()>0 then
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	else
-		aux.Proof.ConfirmDeckSummonSamples(tp,{1474910,4941482,7914843,14261867,16241441,92065772},POS_FACEUP)
+		aux.Proof.ConfirmDeckSummonPred(tp,function(m) return ((m.tp&0x1)~=0 and m.atk>=0 and m.atk<=1500) and ((m.race&(RACE_INSECT))~=0) end,POS_FACEUP,1)
 	end
 end

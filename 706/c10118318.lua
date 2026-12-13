@@ -37,6 +37,6 @@ function c10118318.activate(e,tp,eg,ep,ev,re,r,rp)
 	if tc then
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	else
-		aux.Proof.ConfirmDeckSummonSamples(tp,{756652,9365703,13582837,34796454,51616747},POS_FACEUP)
+		aux.Proof.ConfirmDeckSummonPred(tp,function(m) return ((m.tp&0x1)~=0 and m.lv>0 and m.lv<=2) and ((m.race&(RACE_WARRIOR))~=0) end,POS_FACEUP,1)
 	end
 end

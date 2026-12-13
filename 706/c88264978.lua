@@ -49,7 +49,7 @@ function c88264978.spop(e,tp,eg,ep,ev,re,r,rp)
 	if g:GetCount()>0 then
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	else
-		aux.Proof.ConfirmHandSummonSamples(tp,{564541,876330,2732323,3954901,9391354,50621530},POS_FACEUP)
+		aux.Proof.ConfirmHandSummonPred(tp,function(m) return ((m.race&(RACE_DRAGON))~=0) and (not (m.id==88264978)) end,POS_FACEUP,1)
 	end
 end
 

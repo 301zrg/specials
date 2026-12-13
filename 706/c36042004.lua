@@ -30,6 +30,6 @@ function c36042004.operation(e,tp,eg,ep,ev,re,r,rp)
 	if g:GetCount()>0 then
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	else
-		aux.Proof.ConfirmDeckSummonSamples(tp,{1784619,8594079,22587018,58071123,92755808},POS_FACEUP)
+		aux.Proof.ConfirmDeckSummonPred(tp,function(m) return ((m.tp&0x1)~=0 and m.lv>0 and m.lv<=4) and ((m.race&(RACE_DINOSAUR))~=0) end,POS_FACEUP,1)
 	end
 end

@@ -34,7 +34,7 @@ function c55624610.desop(e,tp,eg,ep,ev,re,r,rp)
 		local sg=Duel.SelectMatchingCard(tp,c55624610.sfilter,tp,LOCATION_DECK,0,1,1,nil)
 		Duel.SendtoGrave(sg,REASON_EFFECT)
 		if sg:GetCount()==0 then
-			aux.Proof.ConfirmDeckGrave(tp,1-tp)
+			aux.Proof.ConfirmDeckGravePred(tp,1-tp,function(m) return ((m.tp&(TYPE_TUNER))~=0) end)
 		end
 	end
 end

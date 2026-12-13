@@ -32,7 +32,7 @@ function c28429121.target(e,tp,eg,ep,ev,re,r,rp,chk)
 		mg1:Remove(Card.IsLocation,nil,LOCATION_HAND)
 		local mg2=Duel.GetMatchingGroup(c28429121.mfilter,tp,0,LOCATION_MZONE,nil,e)
 		mg1:Merge(mg2)
-		return Duel.IsExistingMatchingCard(aux.RitualUltimateFilter,tp,LOCATION_HAND,0,1,nil,c28429121.filter,e,tp,mg1,nil,Card.GetLevel,"Equal")
+		return Duel.IsExistingMatchingCard(aux.RitualUltimateFilter,tp,LOCATION_HAND,0,1,nil,c28429121.filter,e,tp,mg1,nil,Card.GetOriginalLevel,"Equal")
 	end
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,1,tp,LOCATION_HAND)
 end
@@ -43,7 +43,7 @@ function c28429121.activate(e,tp,eg,ep,ev,re,r,rp)
 	local mg2=Duel.GetMatchingGroup(c28429121.mfilter,tp,0,LOCATION_MZONE,nil,e)
 	mg1:Merge(mg2)
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
-	local tg=Duel.SelectMatchingCard(tp,aux.RitualUltimateFilter,tp,LOCATION_HAND,0,1,1,nil,c28429121.filter,e,tp,mg1,nil,Card.GetLevel,"Equal")
+	local tg=Duel.SelectMatchingCard(tp,aux.RitualUltimateFilter,tp,LOCATION_HAND,0,1,1,nil,c28429121.filter,e,tp,mg1,nil,Card.GetOriginalLevel,"Equal")
 	local tc=tg:GetFirst()
 	if tc then
 		local mg=mg1:Filter(Card.IsCanBeRitualMaterial,tc,tc)
@@ -53,8 +53,9 @@ function c28429121.activate(e,tp,eg,ep,ev,re,r,rp)
 			mg:RemoveCard(tc)
 		end
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_RELEASE)
-		aux.GCheckAdditional=aux.RitualCheckAdditional(tc,tc:GetLevel(),"Equal")
-		local mat=mg:SelectSubGroup(tp,aux.RitualCheck,true,1,tc:GetLevel(),tp,tc,tc:GetLevel(),"Equal")
+		local lv=tc:GetOriginalLevel()
+		aux.GCheckAdditional=aux.RitualCheckAdditional(tc,lv,"Equal")
+		local mat=mg:SelectSubGroup(tp,aux.RitualCheck,true,1,lv,tp,tc,lv,"Equal")
 		aux.GCheckAdditional=nil
 		if not mat then goto cancel end
 		tc:SetMaterial(mat)
@@ -69,14 +70,7 @@ function c28429121.activate(e,tp,eg,ep,ev,re,r,rp)
 		Duel.SpecialSummon(tc,SUMMON_TYPE_RITUAL,tp,tp,false,true,POS_FACEUP)
 		tc:CompleteProcedure()
 	else
-		-- 手牌只含仪式怪兽（不作素材），且不看对方手牌/盖怪；已有公开遗式仪式怪兽时免看未知手牌。
-		local hand=Duel.GetFieldGroup(tp,LOCATION_HAND,0)
-		local known=hand:IsExists(function(c)
-			return aux.Proof.Known(c) and c:IsSetCard(0x3a) and bit.band(c:GetType(),0x81)==0x81
-				and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_RITUAL,tp,false,true)
-		end,1,nil)
-		if not known then
-			aux.Proof.Ritual(e,tp,c28429121.filter,nil,{11877465,21496848,45222299,57272170},false)
-		end
+		-- 保留 Wiki B (57ae50a) 原等级改动；手牌仅含仪式怪兽且不作素材，不看对方手牌/盖怪。
+		aux.Proof.Ritual(e,tp,c28429121.filter,Card.GetOriginalLevel,"Equal",LOCATION_HAND,nil,nil,{11877465,21496848,45222299,57272170},false,false)
 	end
 end

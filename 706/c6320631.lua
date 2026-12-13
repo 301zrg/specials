@@ -29,6 +29,6 @@ function c6320631.operation(e,tp,eg,ep,ev,re,r,rp)
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
 		Duel.ConfirmCards(1-tp,g)
 	else
-		aux.Proof.ConfirmDeckSearch(tp,1-tp)
+		aux.Proof.ConfirmDeckSearchPred(tp,1-tp,function(m) return m.id==36623431 or ((m.tp&0x1)~=0 and m.lv>0 and m.lv<=4 and aux.Proof.HasSet(m.sc,0x1d)) end)
 	end
 end

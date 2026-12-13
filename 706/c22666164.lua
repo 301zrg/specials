@@ -38,6 +38,6 @@ function c22666164.operation(e,tp,eg,ep,ev,re,r,rp)
 		Duel.SpecialSummon(g,0,tp,tp,false,true,POS_FACEUP)
 		g:GetFirst():CompleteProcedure()
 	else
-		aux.Proof.ConfirmHandDeckSummonSamples(tp,nil,POS_FACEUP)
+		aux.Proof.ConfirmHandDeckSummonPred(tp,function(m) return (m.id==58054262) end,POS_FACEUP)
 	end
 end

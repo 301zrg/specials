@@ -29,6 +29,6 @@ function c84834865.operation(e,tp,eg,ep,ev,re,r,rp)
 	if g:GetCount()>0 then
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP_ATTACK)
 	else
-		aux.Proof.ConfirmDeckSummonSamples(tp,{255998,336369,980973,1474910,3170832,5780210,6142213,7736719,11747708,15042735,15090429,31987274,32269855,47349310,54455435,77642288,90654356},POS_FACEUP_ATTACK)
+		aux.Proof.ConfirmDeckSummonPred(tp,function(m) return ((m.tp&0x1)~=0 and m.atk>=0 and m.atk<=1500) and ((m.attr&(ATTRIBUTE_WIND))~=0) end,POS_FACEUP_ATTACK,1)
 	end
 end

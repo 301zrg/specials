@@ -36,6 +36,6 @@ function c2047519.activate(e,tp,eg,ep,ev,re,r,rp)
 	if g:GetCount()>0 then
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	else
-		aux.Proof.ConfirmHandSummonSamples(tp,{32864,62121,293542,423585,525110,1596508,2009101,2986553,5763020,7264861,11125718,14261867,16008155,59575539,67316075,70307656,92755808},POS_FACEUP)
+		aux.Proof.ConfirmHandSummonPred(tp,function(m) return ((m.tp&0x1)~=0 and m.lv>0 and m.lv<=4) and ((m.attr&(ATTRIBUTE_DARK))~=0) end,POS_FACEUP,1)
 	end
 end

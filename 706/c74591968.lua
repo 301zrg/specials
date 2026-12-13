@@ -39,7 +39,7 @@ end
 c74591968.lvup={60482781}
 c74591968.lvdn={47507260}
 function c74591968.bdop(e,tp,eg,ep,ev,re,r,rp)
-	e:GetHandler():RegisterFlagEffect(74591968,RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END,0,1)
+	e:GetHandler():RegisterFlagEffect(74591968,RESET_EVENT+RESETS_WITHOUT_TEMP_REMOVE+RESET_MSCHANGE+RESET_PHASE+PHASE_END,0,1)
 end
 function c74591968.descon(e,tp,eg,ep,ev,re,r,rp)
 	local d=Duel.GetAttackTarget()

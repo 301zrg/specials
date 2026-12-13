@@ -38,8 +38,6 @@ function c34460239.activate(e,tp,eg,ep,ev,re,r,rp)
 		if hc then
 			Duel.SendtoHand(hc,nil,REASON_EFFECT)
 			Duel.ConfirmCards(1-tp,hc)
-		else
-			aux.Proof.ConfirmDeckSearch(tp,1-tp)
 		end
 	end
 end

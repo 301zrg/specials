@@ -27,6 +27,6 @@ function c23297235.spop(e,tp,eg,ep,ev,re,r,rp)
 	if g:GetCount()>0 then
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	else
-		aux.Proof.ConfirmDeckSummonSamples(tp,{123709,1533292,2732323,9264485,23558733,26381750,43332022,48202661,51554871,95621257,96182448},POS_FACEUP)
+		aux.Proof.ConfirmDeckSummonPred(tp,function(m) return ((m.tp&0x1)~=0 and m.def>=0 and m.def<=200) and ((m.attr&(ATTRIBUTE_FIRE))~=0) and (not (m.id==23297235)) end,POS_FACEUP,1)
 	end
 end

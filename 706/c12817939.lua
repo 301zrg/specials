@@ -33,7 +33,7 @@ function c12817939.disop(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetCode(EFFECT_DISABLE)
 		e1:SetReset(RESET_EVENT+0x17a0000)
 		d:RegisterEffect(e1)
-		c:RegisterFlagEffect(12817939,RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END+RESET_SELF_TURN,0,2)
+		c:RegisterFlagEffect(12817939,RESET_EVENT+RESETS_WITHOUT_TEMP_REMOVE+RESET_MSCHANGE+RESET_PHASE+PHASE_END+RESET_SELF_TURN,0,Duel.GetTurnPlayer()==tp and 2 or 1)
 	end
 end
 function c12817939.spcon(e,tp,eg,ep,ev,re,r,rp)
@@ -60,6 +60,6 @@ function c12817939.spop(e,tp,eg,ep,ev,re,r,rp)
 		Duel.SpecialSummon(tc,SUMMON_VALUE_LV,tp,tp,true,true,POS_FACEUP)
 		tc:CompleteProcedure()
 	else
-		aux.Proof.ConfirmHandDeckSummon(tp,{58206034},POS_FACEUP)
+		aux.Proof.ConfirmHandDeckSummon(tp,{62476815},POS_FACEUP)
 	end
 end

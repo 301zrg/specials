@@ -52,7 +52,7 @@ function c38898779.tgop(e,tp,eg,ep,ev,re,r,rp)
 	if g:GetCount()>0 then
 		Duel.SendtoGrave(g,REASON_EFFECT)
 	else
-		aux.Proof.ConfirmDeckGrave(tp,1-tp)
+		aux.Proof.ConfirmDeckGravePred(tp,1-tp,function(m) return ((m.race&(RACE_WARRIOR))~=0) end)
 	end
 end
 function c38898779.atkval(e,c)

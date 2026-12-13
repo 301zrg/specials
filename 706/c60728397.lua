@@ -45,6 +45,6 @@ function c60728397.activate(e,tp,eg,ep,ev,re,r,rp)
 			end
 		end
 	else
-		aux.Proof.ConfirmDeckGrave(tp,1-tp)
+		aux.Proof.ConfirmDeckGravePred(tp,1-tp,function(m) return ((m.race&(RACE_REPTILE))~=0) end)
 	end
 end

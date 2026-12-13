@@ -21,6 +21,7 @@ function c85138716.initial_effect(c)
 end
 function c85138716.spcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():IsAbleToRemoveAsCost() end
+	e:SetLabel(aux.Proof.TagLockCost(tp,e:GetHandler()))
 	Duel.Remove(e:GetHandler(),POS_FACEUP,REASON_COST)
 end
 function c85138716.filter(c,e,tp)
@@ -66,8 +67,9 @@ function c85138716.spop(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetCondition(c85138716.descon)
 		e1:SetOperation(c85138716.desop)
 		Duel.RegisterEffect(e1,tp)
+		aux.Proof.TagLockConfirm(tp,e:GetLabel(),sg)
 	else
-		aux.Proof.ConfirmDeckSummonSamples(tp,{32864,487395,549481,756652,1784619,1929294,2311603,2468169,2830619,2863439,2906250,2957055,3134241,3170832,3606209,3985011,4920010,5265750,5388481,5434080,6103114,6400512,7805359,8471389,9430387,10262698,10992251,11321183,11813953,11987744,12482652,13193642,13429800,14181608,14898066,15042735,15367030,20721928,21615956,21844576,24530661,26976414,27126980,27324313,27671321,30325729,30655537,31242786,31987274,32269855,34460851,40196604,45042329,46247516,46534755,49258578,51934376,58932615,59983499,60715406,62113340,67724379,80234301,80825553,85639257,98075147},POS_FACEUP,2)
+		aux.Proof.ConfirmDeckSummonSameNamePred(tp,function(m) return (m.tp&0x11)==0x11 and m.lv>0 and m.lv<=4 end,2,POS_FACEUP)
 	end
 end
 function c85138716.desfilter(c,fid)

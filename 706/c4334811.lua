@@ -39,7 +39,7 @@ function c4334811.operation(e,tp,eg,ep,ev,re,r,rp)
 	if g:GetCount()>0 then
 		Duel.SendtoGrave(g,REASON_EFFECT)
 	else
-		aux.Proof.ConfirmDeckGrave(tp,1-tp)
+		aux.Proof.ConfirmDeckGravePred(tp,1-tp,function(m) return ((m.tp&(TYPE_MONSTER))~=0) and ((m.race&(RACE_MACHINE))~=0) end)
 	end
 end
 function c4334811.cfilter(c)

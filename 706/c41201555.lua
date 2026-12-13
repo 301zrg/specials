@@ -79,6 +79,6 @@ function c41201555.operation(e,tp,eg,ep,ev,re,r,rp)
 	if g:GetCount()>0 then
 		Duel.SendtoGrave(g,REASON_EFFECT)
 	else
-		aux.Proof.ConfirmDeckGrave(tp,1-tp)
+		aux.Proof.ConfirmDeckGravePred(tp,1-tp,function(m) return ((m.tp&0x1)~=0 and m.lv>0 and m.lv<=3) end)
 	end
 end

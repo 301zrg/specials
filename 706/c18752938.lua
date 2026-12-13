@@ -24,6 +24,6 @@ function c18752938.activate(e,tp,eg,ep,ev,re,r,rp)
 	if g:GetCount()>0 then
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	else
-		aux.Proof.ConfirmHandSummonSamples(tp,{525110,7478431,8687195,11747708,18489208,96553688},POS_FACEUP)
+		aux.Proof.ConfirmHandSummonPred(tp,function(m) return ((m.tp&0x1)~=0 and m.lv>0 and m.lv<=2) and ((m.race&(RACE_PLANT))~=0) end,POS_FACEUP,1)
 	end
 end

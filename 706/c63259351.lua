@@ -36,7 +36,9 @@ function c63259351.ctop(e,tp,eg,ep,ev,re,r,rp)
 end
 function c63259351.spcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():IsReleasable() end
-	e:SetLabel(e:GetHandler():GetCounter(0x14))
+	local ct=e:GetHandler():GetCounter(0x14)
+	local lock=aux.Proof.TagLockCost(tp,e:GetHandler())
+	e:SetLabel(ct,lock)
 	Duel.Release(e:GetHandler(),REASON_COST)
 end
 function c63259351.spfilter(c,lv,e,tp)
@@ -49,11 +51,13 @@ function c63259351.sptg(e,tp,eg,ep,ev,re,r,rp,chk)
 end
 function c63259351.spop(e,tp,eg,ep,ev,re,r,rp)
 	if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
+	local lv,lock=e:GetLabel()
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
-	local g=Duel.SelectMatchingCard(tp,c63259351.spfilter,tp,LOCATION_DECK,0,1,1,nil,e:GetLabel(),e,tp)
+	local g=Duel.SelectMatchingCard(tp,c63259351.spfilter,tp,LOCATION_DECK,0,1,1,nil,lv,e,tp)
 	if g:GetCount()>0 then
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
+		aux.Proof.TagLockConfirm(tp,lock,g)
 	else
-		aux.Proof.ConfirmDeckSummonSamples(tp,{1784619,6631034,8594079,58071123,85520851,92755808},POS_FACEUP)
+		aux.Proof.ConfirmDeckSummonPred(tp,function(m) return m.lv>0 and m.lv<=lv and (m.race&RACE_DINOSAUR)~=0 end,POS_FACEUP)
 	end
 end

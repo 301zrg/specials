@@ -38,7 +38,7 @@ function c29139104.spop(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD)
 		g:GetFirst():RegisterEffect(e1)
 	else
-		aux.Proof.ConfirmHandSummonSamples(tp,{114932,135598,423705,425934,564541,984114,1347977,1784619,2326738,2830619,3431737,4179849,4941482,5519829,6103114,7805359,11232355,27126980,29947751,31242786},POS_FACEUP)
+		aux.Proof.ConfirmHandSummonPred(tp,function(m) return ((m.attr&(ATTRIBUTE_EARTH))~=0) end,POS_FACEUP,1)
 	end
 end
 function c29139104.desop(e,tp,eg,ep,ev,re,r,rp)

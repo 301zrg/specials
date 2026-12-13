@@ -51,6 +51,6 @@ function c13521194.spoperation(e,tp,eg,ep,ev,re,r,rp)
 	if g:GetCount()>0 then
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	else
-		aux.Proof.ConfirmHandSummonSamples(tp,{62121,425934,5257687,5780210,8316661,8581705},POS_FACEUP)
+		aux.Proof.ConfirmHandSummonPred(tp,function(m) return ((m.tp&0x1)~=0 and m.atk>=0 and m.atk<=2000) and ((m.race&(RACE_FIEND))~=0) end,POS_FACEUP,1)
 	end
 end

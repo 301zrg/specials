@@ -33,6 +33,6 @@ function c22171591.operation(e,tp,eg,ep,ev,re,r,rp)
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
 		Duel.ConfirmCards(1-tp,g)
 	else
-		aux.Proof.ConfirmDeckSearch(tp,1-tp)
+		aux.Proof.ConfirmDeckSearchPred(tp,1-tp,function(m) return ((m.race&(RACE_PSYCHO))~=0) end)
 	end
 end

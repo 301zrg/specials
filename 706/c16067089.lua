@@ -33,6 +33,6 @@ function c16067089.activate(e,tp,eg,ep,ev,re,r,rp)
 	if tc and Duel.SpecialSummon(tc,0,tp,tp,false,true,POS_FACEUP)>0 then
 		tc:CompleteProcedure()
 	elseif not tc then
-		aux.Proof.ConfirmHandDeckSummonSamples(tp,nil,POS_FACEUP)
+		aux.Proof.ConfirmHandDeckSummonPred(tp,function(m) return (m.id==8062132) end,POS_FACEUP)
 	end
 end

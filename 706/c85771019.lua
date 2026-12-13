@@ -42,7 +42,7 @@ function c85771019.tgop(e,tp,eg,ep,ev,re,r,rp)
 	if g:GetCount()>0 then
 		Duel.SendtoGrave(g,REASON_EFFECT)
 	else
-		aux.Proof.ConfirmDeckGrave(tp,1-tp)
+		aux.Proof.ConfirmDeckGravePred(tp,1-tp,function(m) return ((m.tp&(TYPE_MONSTER))~=0) and ((m.race&(RACE_FAIRY))~=0) end)
 	end
 end
 function c85771019.spcon(e,tp,eg,ep,ev,re,r,rp)

@@ -33,6 +33,6 @@ function c74130411.thop(e,tp,eg,ep,ev,re,r,rp)
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
 		Duel.ConfirmCards(1-tp,g)
 	else
-		aux.Proof.ConfirmDeckSearch(tp,1-tp)
+		aux.Proof.ConfirmDeckSearchPred(tp,1-tp,function(m) return ((m.tp&0x1)~=0 and m.atk>=0 and m.atk<=1000) and ((m.race&(RACE_MACHINE))~=0) end)
 	end
 end

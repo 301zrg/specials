@@ -53,6 +53,7 @@ end
 function c92373006.spop(e,tp,eg,ep,ev,re,r,rp)
 	local rc=Duel.GetFirstTarget()
 	if not rc or rc:IsFacedown() or not rc:IsRelateToEffect(e) then return end
+	local lock=aux.Proof.TagLockCost(tp,rc)
 	local rt=Duel.SendtoDeck(rc,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)
 	if rt==0 then return end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
@@ -61,7 +62,8 @@ function c92373006.spop(e,tp,eg,ep,ev,re,r,rp)
 	if tc then
 		Duel.SpecialSummon(tc,SUMMON_VALUE_GLADIATOR,tp,tp,false,false,POS_FACEUP)
 		tc:RegisterFlagEffect(tc:GetOriginalCode(),RESET_EVENT+RESETS_STANDARD+RESET_DISABLE,0,0)
+		aux.Proof.TagLockConfirm(tp,lock,tc)
 	else
-		aux.Proof.ConfirmDeckSummon(tp,{612115,2067935,2619149,4253484,5975022,25924653,29590752,31247589,41470137,42592719,50893987,57731460,65984457,77642288,78868776,79580323,90582719},POS_FACEUP)
+		aux.Proof.ConfirmDeckSummon(tp,aux.Proof.GBBase,POS_FACEUP)
 	end
 end

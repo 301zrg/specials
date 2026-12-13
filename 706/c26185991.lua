@@ -30,6 +30,6 @@ function c26185991.operation(e,tp,eg,ep,ev,re,r,rp)
 	if g:GetCount()>0 then
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	else
-		aux.Proof.ConfirmHandSummonSamples(tp,{1474910,4941482,7914843,14261867,16241441,92065772},POS_FACEUP)
+		aux.Proof.ConfirmHandSummonPred(tp,function(m) return ((m.race&(RACE_INSECT))~=0) end,POS_FACEUP,1)
 	end
 end

@@ -60,6 +60,6 @@ function c21420702.desop(e,tp,eg,ep,ev,re,r,rp)
 			Duel.Damage(1-tp,500,REASON_EFFECT)
 		end
 	else
-		aux.Proof.ConfirmHandAction(tp,1-tp,"grave")
+		aux.Proof.ConfirmHandActionPred(tp,1-tp,"grave",function(m) return ((m.race&(RACE_PYRO))~=0) end)
 	end
 end
