@@ -31,5 +31,7 @@ function c11012887.operation(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetCode(EFFECT_CANNOT_ATTACK_ANNOUNCE)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 		tc:RegisterEffect(e1)
+	elseif not tc then
+		aux.Proof.ConfirmDeckSummon(tp,{8594079,11012887,17948378,23927545,36717258,43332022,45711266,48411996,59312550,71106375,80727721},POS_FACEUP)
 	end
 end

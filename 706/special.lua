@@ -73,6 +73,8 @@ function Auxiliary.PreloadUds()
     Card.RegisterEffect = function(c, e, forced)
 		--召唤被无效计次的全局监听，第一次有卡注册效果时登记一次
 		Auxiliary.NegActRegister()
+		--仪式通用工厂的非公开信息确认包装（procedure.lua 在 utility.lua 之后加载，故在首次注册时懒初始化）
+		if Auxiliary.ProofRitualInit then Auxiliary.ProofRitualInit(c, e) end
 		if e and e.GetCode then
 			local e_code = e:GetCode()
 			if e_code == EVENT_FLIP then
@@ -1208,6 +1210,353 @@ function P.Synchro(p,required)
 			if P.Left(counts,id)>0 and fits(p,row,t,others,required) and P.CanSummon(p,id,POS_FACEUP,SUMMON_TYPE_SYNCHRO) then
 				P.Show(p,1-p,LOCATION_EXTRA)
 				return
+			end
+		end
+	end
+end
+end
+
+-- 1103 非公开信息确认阶段二：通用检索/特召/送墓/手牌/换出/仪式辅助。
+do
+local P=Auxiliary.Proof
+
+-- 1103 常规可被剑斗兽换出的 15 只主卡组剑斗兽（亚历山大仅双斗、斯巴达克斯仅重斗可出）。
+P.GBBase={
+	612115,2067935,2619149,4253484,5975022,25924653,29590752,31247589,
+	41470137,50893987,57731460,65984457,77642288,78868776,90582719,
+}
+
+-- 1103 全池 33 张仪式怪兽与 31 张通用仪式魔法映射。
+local allRituals={
+	3627449,4849037,5405694,10789972,11877465,21496848,26932788,30208479,
+	30243636,30646525,31890399,33951077,44665365,45222299,46427957,49064413,
+	57272170,60258960,61757117,62337487,62420419,64631466,65393205,69123138,
+	72426662,73398797,84385264,86327225,90844184,91782219,97642679,99414168,
+	99721536,
+}
+P.AllRituals=allRituals
+local ritualMap={
+	[8198712]={72426662,46427957},
+	[9786492]={73398797},
+	[9845733]={10789972},
+	[23965037]={99414168},
+	[27383110]={44665365},
+	[31066283]={99721536},
+	[33031674]={60258960},
+	[39399168]={65393205},
+	[41182875]={26932788},
+	[41426869]={64631466},
+	[43417563]={4849037},
+	[43694075]={3627449},
+	[46159582]={11877465,21496848,45222299,57272170},
+	[52913738]={30646525},
+	[54539105]={33951077},
+	[55761792]={5405694},
+	[59820352]={4849037,5405694,26932788,33951077,84385264},
+	[60234913]={61757117},
+	[60365591]={86327225},
+	[60369732]={62420419},
+	[69035382]={30208479,30243636,30646525,31890399,49064413,64631466,65393205,69123138,72426662,90844184,97642679,99721536},
+	[72446038]={84385264},
+	[76792184]={30208479},
+	[76806714]={91782219},
+	[77454922]={62337487},
+	[78577570]={90844184},
+	[80811661]={30243636},
+	[81756897]={69123138},
+	[81933259]={31890399},
+	[94377247]={49064413},
+	[96420087]={97642679},
+}
+
+local function hasRemaining(p,ids,exclude,need)
+	if not ids then return true end
+	need=need or 1
+	local counts=P.Counts(p)
+	local total=0
+	for _,id in ipairs(ids) do
+		if id~=exclude then
+			local left=P.Left(counts,id)
+			if left>0 then
+				total=total+left
+				if total>=need then return true end
+			end
+		end
+	end
+	return false
+end
+
+function P.CanSearch(p,ids,exclude,need)
+	need=need or 1
+	if Duel.IsPlayerAffectedByEffect(p,EFFECT_CANNOT_TO_HAND) then return false end
+	if P.Unknown(p,LOCATION_DECK)<need then return false end
+	return hasRemaining(p,ids,exclude,need)
+end
+function P.ConfirmDeckSearch(p,viewer,ids,exclude,need)
+	if P.CanSearch(p,ids,exclude,need) then P.Show(p,viewer or (1-p),LOCATION_DECK) end
+end
+
+function P.CanDeckGrave(p,ids,exclude,need)
+	need=need or 1
+	if not Duel.IsPlayerCanSendtoGrave(p) then return false end
+	if P.Unknown(p,LOCATION_DECK)<need then return false end
+	return hasRemaining(p,ids,exclude,need)
+end
+function P.ConfirmDeckGrave(p,viewer,ids,exclude,need)
+	if P.CanDeckGrave(p,ids,exclude,need) then P.Show(p,viewer or (1-p),LOCATION_DECK) end
+end
+
+function P.CanDeckRemove(p,ids,exclude,need)
+	need=need or 1
+	if not Duel.IsPlayerCanRemove(p) then return false end
+	if P.Unknown(p,LOCATION_DECK)<need then return false end
+	return hasRemaining(p,ids,exclude,need)
+end
+function P.ConfirmDeckRemove(p,viewer,ids,exclude,need)
+	if P.CanDeckRemove(p,ids,exclude,need) then P.Show(p,viewer or (1-p),LOCATION_DECK) end
+end
+
+function P.CanDeckSSet(p,ids,exclude,need)
+	need=need or 1
+	if Duel.GetLocationCount(p,LOCATION_SZONE)<need then return false end
+	if P.Unknown(p,LOCATION_DECK)<need then return false end
+	return hasRemaining(p,ids,exclude,need)
+end
+function P.ConfirmDeckSSet(p,viewer,ids,exclude,need)
+	if P.CanDeckSSet(p,ids,exclude,need) then P.Show(p,viewer or (1-p),LOCATION_DECK) end
+end
+
+-- 主卡组特召（精确小集合）：支持指定数量 need 与异名排除 exclude。
+function P.DeckSummonCount(p,ids,need,pos,exclude)
+	need=need or 1
+	if P.Locked(1149109) then return false end
+	if need>1 and Duel.IsPlayerAffectedByEffect(p,59822133) then return false end
+	if Duel.GetLocationCount(p,LOCATION_MZONE)<need or not Duel.IsPlayerCanSpecialSummon(p) then return false end
+	if P.Unknown(p,LOCATION_DECK)<need then return false end
+	local counts=P.Counts(p)
+	local total=0
+	for _,id in ipairs(ids) do
+		if id~=exclude then
+			local left=P.Left(counts,id)
+			if left>0 and P.CanSummon(p,id,pos) then
+				total=total+left
+				if total>=need then return true end
+			end
+		end
+	end
+	return false
+end
+function P.ConfirmDeckSummon(p,ids,pos,exclude,need)
+	if P.DeckSummonCount(p,ids,need or 1,pos,exclude) then P.Show(p,1-p,LOCATION_DECK) end
+end
+
+-- 主卡组特召（大集合代表卡）：按代表卡试算种族/属性/特召封锁，不依赖完整全表。
+function P.DeckSummonSamples(p,samples,need,pos)
+	need=need or 1
+	if P.Locked(1149109) then return false end
+	if need>1 and Duel.IsPlayerAffectedByEffect(p,59822133) then return false end
+	if Duel.GetLocationCount(p,LOCATION_MZONE)<need or not Duel.IsPlayerCanSpecialSummon(p) then return false end
+	if P.Unknown(p,LOCATION_DECK)<need then return false end
+	if not samples then return true end
+	for _,id in ipairs(samples) do
+		if P.CanSummon(p,id,pos) then return true end
+	end
+	return false
+end
+function P.ConfirmDeckSummonSamples(p,samples,pos,need)
+	if P.DeckSummonSamples(p,samples,need or 1,pos) then P.Show(p,1-p,LOCATION_DECK) end
+end
+
+-- 手牌特召（精确小集合 / 大集合代表卡）。
+function P.HandSummon(p,ids,pos,exclude,need)
+	need=need or 1
+	if need>1 and Duel.IsPlayerAffectedByEffect(p,59822133) then return false end
+	if Duel.GetLocationCount(p,LOCATION_MZONE)<need or not Duel.IsPlayerCanSpecialSummon(p) then return false end
+	if P.Unknown(p,LOCATION_HAND)<need then return false end
+	local counts=P.Counts(p)
+	local total=0
+	for _,id in ipairs(ids) do
+		if id~=exclude then
+			local left=P.Left(counts,id)
+			if left>0 and P.CanSummon(p,id,pos) then
+				total=total+left
+				if total>=need then return true end
+			end
+		end
+	end
+	return false
+end
+function P.ConfirmHandSummon(p,ids,pos,exclude,need)
+	if P.HandSummon(p,ids,pos,exclude,need) then P.Show(p,1-p,LOCATION_HAND) end
+end
+function P.HandSummonSamples(p,samples,pos,need)
+	need=need or 1
+	if need>1 and Duel.IsPlayerAffectedByEffect(p,59822133) then return false end
+	if Duel.GetLocationCount(p,LOCATION_MZONE)<need or not Duel.IsPlayerCanSpecialSummon(p) then return false end
+	if P.Unknown(p,LOCATION_HAND)<need then return false end
+	if not samples then return true end
+	for _,id in ipairs(samples) do
+		if P.CanSummon(p,id,pos) then return true end
+	end
+	return false
+end
+function P.ConfirmHandSummonSamples(p,samples,pos,need)
+	if P.HandSummonSamples(p,samples,pos,need) then P.Show(p,1-p,LOCATION_HAND) end
+end
+
+-- 手牌+主卡组跨区特召：分别判断两区（如卡组封锁只封主组不封手牌），分开确认不混发。
+function P.ConfirmHandDeckSummon(p,ids,pos,exclude)
+	if P.HandSummon(p,ids,pos,exclude,1) then P.Show(p,1-p,LOCATION_HAND) end
+	if P.DeckSummonCount(p,ids,1,pos,exclude) then P.Show(p,1-p,LOCATION_DECK) end
+end
+function P.ConfirmHandDeckSummonSamples(p,samples,pos)
+	if P.HandSummonSamples(p,samples,pos,1) then P.Show(p,1-p,LOCATION_HAND) end
+	if P.DeckSummonSamples(p,samples,1,pos) then P.Show(p,1-p,LOCATION_DECK) end
+end
+
+-- 手牌非特召动作（送墓/除外/盖放/回卡组）。
+function P.ConfirmHandAction(p,viewer,act,ids,need)
+	need=need or 1
+	if P.Unknown(p,LOCATION_HAND)<need then return end
+	if act=="grave" and not Duel.IsPlayerCanSendtoGrave(p) then return end
+	if act=="remove" and not Duel.IsPlayerCanRemove(p) then return end
+	if act=="sset" and Duel.GetLocationCount(p,LOCATION_SZONE)<need then return end
+	if hasRemaining(p,ids,nil,need) then P.Show(p,viewer or (1-p),LOCATION_HAND) end
+end
+
+-- 群雄割据(90846359) × 剑斗兽 / 御前试合(53334471) × 孤火花：
+-- 支付离场费用前记录受限种族/属性；结算换出异族/异属性时向对方确认卡组。
+function P.TagLockCost(p,c,trapCode)
+	if not c or not P.Locked(trapCode) then return 0 end
+	local other=Duel.IsExistingMatchingCard(function(tc)
+		return tc:IsFaceup() and tc:IsStatus(STATUS_EFFECT_ENABLED)
+	end,p,LOCATION_MZONE,0,1,c)
+	if other then return 0 end
+	if trapCode==53334471 then return c:GetAttribute() end
+	return c:GetRace()
+end
+function P.TagLockConfirm(p,oldVal,g,isAttr)
+	if not oldVal or oldVal==0 or not g then return end
+	local diff=false
+	if aux.GetValueType(g)=="Card" then
+		diff=(isAttr and g:GetAttribute() or g:GetRace())~=oldVal
+	else
+		for tc in aux.Next(g) do
+			if (isAttr and tc:GetAttribute() or tc:GetRace())~=oldVal then diff=true break end
+		end
+	end
+	if diff then P.Show(p,1-p,LOCATION_DECK) end
+end
+
+-- 通用仪式工厂(31 张)结算失败确认：先判公开封锁与手牌仪式怪兽可能性，
+-- 确认手牌后仅在手牌确有合法仪式怪兽且存在可解放里侧盖怪时再确认己方盖怪。
+function P.Ritual(e,p,filter,mat_filter,rids,allowSet)
+	if not Duel.IsPlayerCanSpecialSummon(p) then return end
+	if Duel.GetFieldGroupCount(p,LOCATION_HAND,0)==0 then return end
+	local hasFree=Duel.GetLocationCount(p,LOCATION_MZONE)>0
+	local canRel=Duel.IsExistingMatchingCard(Card.IsReleasable,p,LOCATION_MZONE,0,1,nil)
+	if not hasFree and not canRel then return end
+	local code=e:GetHandler():GetOriginalCode()
+	rids=rids or ritualMap[code] or allRituals
+	local function validRitual(c)
+		return bit.band(c:GetType(),0x81)==0x81
+			and (not filter or filter(c,e,p,false))
+			and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_RITUAL,p,false,true)
+	end
+	local hand=Duel.GetFieldGroup(p,LOCATION_HAND,0)
+	local knownValid=hand:IsExists(function(c) return P.Known(c) and validRitual(c) end,1,nil)
+	local unkHand=P.Unknown(p,LOCATION_HAND)>0
+	local possibleUnk=false
+	if unkHand then
+		local counts=P.Counts(p)
+		for _,id in ipairs(rids) do
+			if P.Left(counts,id)>0 and P.CanSummon(p,id,POS_FACEUP,SUMMON_TYPE_RITUAL) then
+				possibleUnk=true
+				break
+			end
+		end
+	end
+	if not knownValid and not possibleUnk then return end
+	if unkHand then
+		P.Show(p,1-p,LOCATION_HAND)
+	end
+	if allowSet==false then return end
+	if not hand:IsExists(validRitual,1,nil) then return end
+	local sets=Duel.GetMatchingGroup(function(c)
+		return c:IsFacedown() and c:IsReleasable() and (not mat_filter or mat_filter(c,e,p))
+	end,p,LOCATION_MZONE,0,nil)
+	if sets:GetCount()>0 then
+		P.Show(p,1-p,LOCATION_MZONE)
+	end
+end
+
+-- 高等仪式术(46052429)结算失败确认：先判公开信息；若已有公开仪式怪兽直接查主组，
+-- 否则先查手牌，手牌确有合法仪式怪兽才查非空主组；绝不查额外与场怪。
+function P.RitualHigh(e,p)
+	if Duel.GetLocationCount(p,LOCATION_MZONE)<=0 or not Duel.IsPlayerCanSpecialSummon(p)
+		or not Duel.IsPlayerCanSendtoGrave(p) then return end
+	if Duel.GetFieldGroupCount(p,LOCATION_HAND,0)==0 or P.Unknown(p,LOCATION_DECK)==0 then return end
+	local function validRitual(c)
+		return bit.band(c:GetType(),0x81)==0x81
+			and c:IsCanBeSpecialSummoned(e,SUMMON_TYPE_RITUAL,p,false,true)
+	end
+	local hand=Duel.GetFieldGroup(p,LOCATION_HAND,0)
+	local knownValid=hand:IsExists(function(c) return P.Known(c) and validRitual(c) end,1,nil)
+	if knownValid then
+		P.Show(p,1-p,LOCATION_DECK)
+		return
+	end
+	if P.Unknown(p,LOCATION_HAND)==0 then return end
+	local counts=P.Counts(p)
+	local possible=false
+	for _,id in ipairs(allRituals) do
+		if P.Left(counts,id)>0 and P.CanSummon(p,id,POS_FACEUP,SUMMON_TYPE_RITUAL) then
+			possible=true
+			break
+		end
+	end
+	if not possible then return end
+	P.Show(p,1-p,LOCATION_HAND)
+	if hand:IsExists(validRitual,1,nil) then
+		P.Show(p,1-p,LOCATION_DECK)
+	end
+end
+
+-- 懒包装 procedure.lua 的 AddRitualProcUltimate，零单卡侵入覆盖 31 张通用仪式魔法。
+function Auxiliary.ProofRitualInit(c,e)
+	if not Auxiliary.__proof_ritual_hooked and Auxiliary.AddRitualProcUltimate then
+		Auxiliary.__proof_ritual_hooked=true
+		local base_add=Auxiliary.AddRitualProcUltimate
+		Auxiliary.AddRitualProcUltimate=function(rc,filter,level_function,greater_or_equal,summon_location,grave_filter,mat_filter,pause,extra_operation,extra_target)
+			local orig_extra=extra_operation
+			local wrapped_extra=function(e2,tp2,eg2,ep2,ev2,re2,r2,rp2,tc,mat)
+				if orig_extra then orig_extra(e2,tp2,eg2,ep2,ev2,re2,r2,rp2,tc,mat) end
+				if not tc then P.Ritual(e2,tp2,filter,mat_filter) end
+			end
+			local eff=base_add(rc,filter,level_function,greater_or_equal,summon_location,grave_filter,mat_filter,pause,wrapped_extra,extra_target)
+			if eff then
+				Auxiliary.__proof_ritual_effs=Auxiliary.__proof_ritual_effs or setmetatable({},{__mode="k"})
+				Auxiliary.__proof_ritual_effs[eff]=true
+			end
+			return eff
+		end
+	end
+	-- 首卡兜底：若对局第一张加载的卡恰为通用仪式魔法且其激活效果在包装前创建，则补包其 operation。
+	if c and e and ritualMap[c:GetOriginalCode()] and e:IsHasType(EFFECT_TYPE_ACTIVATE) then
+		local wrapped=Auxiliary.__proof_ritual_effs and Auxiliary.__proof_ritual_effs[e]
+		if not wrapped then
+			Auxiliary.__proof_ritual_effs=Auxiliary.__proof_ritual_effs or setmetatable({},{__mode="k"})
+			Auxiliary.__proof_ritual_effs[e]=true
+			local orig_op=e:GetOperation()
+			if orig_op then
+				e:SetOperation(function(e2,tp2,eg2,ep2,ev2,re2,r2,rp2)
+					local before=Auxiliary.GetActivityCountRaw and Auxiliary.GetActivityCountRaw(tp2,ACTIVITY_SPSUMMON) or Duel.GetActivityCount(tp2,ACTIVITY_SPSUMMON)
+					orig_op(e2,tp2,eg2,ep2,ev2,re2,r2,rp2)
+					local after=Auxiliary.GetActivityCountRaw and Auxiliary.GetActivityCountRaw(tp2,ACTIVITY_SPSUMMON) or Duel.GetActivityCount(tp2,ACTIVITY_SPSUMMON)
+					if after<=before then
+						P.Ritual(e2,tp2,nil,nil)
+					end
+				end)
 			end
 		end
 	end

@@ -48,6 +48,8 @@ function c88264978.spop(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(c88264978.filter),tp,LOCATION_GRAVE+LOCATION_HAND,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
+	else
+		aux.Proof.ConfirmHandSummonSamples(tp,{564541,876330,2732323,3954901,9391354,50621530},POS_FACEUP)
 	end
 end
 

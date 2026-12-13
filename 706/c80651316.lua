@@ -46,5 +46,7 @@ function c80651316.schop(e,tp,eg,ep,ev,re,r,rp)
 	if g:GetCount()>0 then
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
 		Duel.ConfirmCards(1-tp,g)
+	else
+		aux.Proof.ConfirmDeckSearch(tp,1-tp,{28877602,55488859,81873903})
 	end
 end

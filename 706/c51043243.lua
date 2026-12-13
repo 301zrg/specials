@@ -1,0 +1,27 @@
+--ワーム・カルタロス
+function c51043243.initial_effect(c)
+	--search
+	local e1=Effect.CreateEffect(c)
+	e1:SetCategory(CATEGORY_TOHAND+CATEGORY_SEARCH)
+	e1:SetType(EFFECT_TYPE_FLIP+EFFECT_TYPE_SINGLE)
+	e1:SetTarget(c51043243.tg)
+	e1:SetOperation(c51043243.op)
+	c:RegisterEffect(e1)
+end
+function c51043243.filter(c)
+	return c:IsLevelBelow(4) and c:IsSetCard(0x3e) and c:IsRace(RACE_REPTILE) and c:IsAbleToHand()
+end
+function c51043243.tg(e,tp,eg,ep,ev,re,r,rp,chk)
+	if chk==0 then return true end
+	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK)
+end
+function c51043243.op(e,tp,eg,ep,ev,re,r,rp)
+	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)
+	local g=Duel.SelectMatchingCard(tp,c51043243.filter,tp,LOCATION_DECK,0,1,1,nil)
+	if g:GetCount()>0 then
+		Duel.SendtoHand(g,nil,REASON_EFFECT)
+		Duel.ConfirmCards(1-tp,g)
+	else
+		aux.Proof.ConfirmDeckSearch(tp,1-tp,{3204467,11159464,11722335,15658249,17649753,28465301,30299166,44811425,47111934,51043243,58760121,71315423,73216412,76683171,84932271,85754829,88438982,88650530})
+	end
+end

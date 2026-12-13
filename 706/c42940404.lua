@@ -97,5 +97,7 @@ function c42940404.sop(e,tp,eg,ep,ev,re,r,rp)
 	if g:GetCount()>0 then
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
 		Duel.ConfirmCards(1-tp,g)
+	else
+		aux.Proof.ConfirmDeckSearch(tp,1-tp,{5556499,23782705,39284521,58054262,60999392,78349103,96384007})
 	end
 end
