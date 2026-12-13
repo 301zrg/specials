@@ -49,8 +49,12 @@ function c30127518.activate(e,tp,eg,ep,ev,re,r,rp)
 			if needProof then break end
 		end
 		if needProof then
-			aux.Proof.Show(1-tp,tp,LOCATION_HAND)
-			if not aux.Proof.Locked(1596508) then aux.Proof.Show(1-tp,tp,LOCATION_DECK) end
+			if aux.Proof.Unknown(1-tp,LOCATION_HAND)>0 then
+				aux.Proof.Show(1-tp,tp,LOCATION_HAND)
+			end
+			if not aux.Proof.Locked(1596508) and aux.Proof.Unknown(1-tp,LOCATION_DECK)>0 then
+				aux.Proof.Show(1-tp,tp,LOCATION_DECK)
+			end
 		end
 	end
 end

@@ -2373,6 +2373,7 @@ function P.CanActivateField(p,id,sc)
 		IsFacedown=function() return false end,
 		IsFaceup=function() return false end,
 		IsStatus=function() return false end,
+		GetFlagEffect=function() return 0 end,
 		IsSetCard=function(_,...) for _,s in ipairs({...}) do if P.HasSet(sc or 0,s) then return true end end return false end,
 	}
 	local mockTe={
