@@ -72,6 +72,22 @@ function Auxiliary.PreloadUds()
 		return base.NegateSummon(eg)
 	end
 
+	-- Core 在复制期间以接收卡执行来源脚本的 initial_effect，GetOwner 也可能是接收卡。
+	-- 仅在此同步调用内保留来源，返回后恢复外层复制上下文。
+	local copySource = {}
+	local function trackCopy(fn)
+		return function(c, code, ...)
+			local previous = copySource[c]
+			copySource[c] = code
+			local ok, result = pcall(fn, c, code, ...)
+			copySource[c] = previous
+			if not ok then error(result, 0) end
+			return result
+		end
+	end
+	Card.CopyEffect = trackCopy(Card.CopyEffect)
+	Card.ReplaceEffect = trackCopy(Card.ReplaceEffect)
+
 	--hook RegisterEffect 以将注册的反转效果全部放进自行维护的数组中并且将离场不去原区域的效果全部加上反转召唤被神警则不触发的条件
     Card.RegisterEffect = function(c, e, forced)
 		--召唤被无效计次的全局监听，第一次有卡注册效果时登记一次
@@ -106,14 +122,15 @@ function Auxiliary.PreloadUds()
 		end
         local res = base.RegisterEffect(c, e, forced)
 		--旧裁定（2012-09-21改判前）：公开区域满足条件的自身必发诱发，发动前移入非公开区域仍按原位置发动
-		if e and e.GetCode and not Auxiliary.__nonpub_relay_meta[e] and not Auxiliary.__nonpub_probed[e] then
-			local cid = c:GetOriginalCode()
+		if e and e.GetCode and e:IsHasType(EFFECT_TYPE_SINGLE) and e:IsHasType(EFFECT_TYPE_TRIGGER_F)
+			and not Auxiliary.__nonpub_relay_meta[e] and e:GetOwner() == c and e:GetHandler() == c then
+			local cid = copySource[c]
+			if not cid and not c:IsStatus(STATUS_COPYING_EFFECT) then cid = c:GetOriginalCode() end
 			local ev_map = Auxiliary.__nonpub_optin[cid]
-			local e_code = e:GetCode()
-			if ev_map and ev_map[e_code]
-				and e:IsHasType(EFFECT_TYPE_SINGLE)
-				and e:IsHasType(EFFECT_TYPE_TRIGGER_F) then
-				Auxiliary.NonPublicTriggerAttach(c, e)
+			if ev_map and ev_map[e:GetCode()] then
+				Auxiliary.NonPublicTriggerAttach(c, e, cid)
+			elseif cid == 84926738 and e:GetCode() == EVENT_FLIP then
+				Auxiliary.NonPublicSenninFlip(c, e)
 			end
 		end
         return res
@@ -637,7 +654,10 @@ function Auxiliary.NonPublicDispatch(e, tp, eg, ep, ev, re, r, rp)
 	for i = 1, #batch do
 		local rec = batch[i]
 		local c = rec.card
-		if c and Auxiliary.NonPublicIsHidden(c) then
+		-- 雷仙人只在反转效果实际处理后获得资格。公开除外由原生送墓诱发处理。
+		if rec.sennin and rec.had_flag and c:IsLocation(LOCATION_REMOVED) and c:IsFaceup() then
+			c:RegisterFlagEffect(84926738, RESET_EVENT + RESETS_STANDARD + RESET_CHAIN + RESET_PHASE + PHASE_END, 0, 1)
+		elseif (not rec.sennin or rec.had_flag) and Auxiliary.NonPublicIsHidden(c) then
 			local cur_loc = c:GetLocation()
 			local relay_code = (cur_loc == LOCATION_HAND) and EVENT_TO_HAND or EVENT_TO_DECK
 			Auxiliary.__nonpub_seq = Auxiliary.__nonpub_seq + 1
@@ -679,10 +699,33 @@ function Auxiliary.NonPublicDispatch(e, tp, eg, ep, ev, re, r, rp)
 	end
 end
 
+-- 雷仙人 C1 反转，C2 解放，C3 移出墓地。此时原 flipop 会回复但已不能挂原标记。
+function Auxiliary.NonPublicSenninFlip(c, e)
+	if Auxiliary.__nonpub_probed[e] then return end
+	Auxiliary.__nonpub_probed[e] = true
+	local operation = e:GetOperation()
+	e:SetOperation(function(te, ...)
+		operation(te, ...)
+		for _, rec in ipairs(Auxiliary.__nonpub_pending) do
+			if rec.sennin and rec.card == c then
+				rec.had_flag = true
+				break
+			end
+		end
+	end)
+end
+
 -- 移区会清除翻转标记、装备和素材信息。仅在用到这些数据的中继上替换相应检查。
 function Auxiliary.NonPublicSnapshot(rec, cid)
 	local c = rec.card
-	if cid == 3891471 or cid == 84926738 or cid == 84932271 or cid == 58551308 then
+	if cid == 84926738 then
+		if not c:IsPreviousLocation(LOCATION_ONFIELD) then return false end
+		rec.sennin = true
+		rec.had_flag = c:GetFlagEffect(cid) ~= 0
+	elseif cid == 94667532 then
+		rec.victim = c:IsReason(REASON_BATTLE) and PLAYER_ALL or 1 - rec.orig_tp
+		rec.damage = 1000
+	elseif cid == 3891471 or cid == 84932271 or cid == 58551308 then
 		if c:GetFlagEffect(cid) == 0 then return false end
 		rec.had_flag = true
 		if cid == 3891471 then rec.damage = c:GetFlagEffectLabel(cid) * 400 end
@@ -693,7 +736,8 @@ function Auxiliary.NonPublicSnapshot(rec, cid)
 		rec.equip_damage = math.max(0, c:GetPreviousEquipTarget():GetBaseAttack())
 	elseif cid == 40348946 or cid == 43014054 then
 		rec.sync = c:GetReasonCard()
-		rec.sync_id = rec.sync:GetFieldID()
+		-- 里侧再翻开会刷新 FieldID，真正离场重入才需要丢弃原关联。
+		rec.sync_id = rec.sync:GetRealFieldID()
 		rec.requires_sync = cid == 40348946
 	elseif cid == 16268841 then
 		rec.tribute = c:GetReasonCard()
@@ -705,7 +749,7 @@ end
 function Auxiliary.NonPublicTarget(rec, target, e, tp, chk, chkc)
 	if rec.sync then
 		local tc = rec.sync
-		local valid = tc:GetFieldID() == rec.sync_id and tc:IsFaceup() and tc:IsLocation(LOCATION_MZONE)
+		local valid = tc:GetRealFieldID() == rec.sync_id and tc:IsFaceup() and tc:IsLocation(LOCATION_MZONE)
 		if chk == 0 then return not rec.requires_sync or valid end
 		if valid then Duel.SetTargetCard(tc) end
 		if not rec.requires_sync then
@@ -750,10 +794,10 @@ function Auxiliary.NonPublicWatchTribute()
 end
 
 -- 只在原生条件成立时记录一次。念力祭司等的条件会消费标签，不能在第二个探针里再调用。
-function Auxiliary.NonPublicTriggerAttach(c, orig_eff)
+function Auxiliary.NonPublicTriggerAttach(c, orig_eff, cid)
+	if Auxiliary.__nonpub_probed[orig_eff] then return end
 	Auxiliary.__nonpub_probed[orig_eff] = true
 	Auxiliary.NonPublicEnsureGlobal()
-	local cid = c:GetOriginalCode()
 	if cid == 16268841 then Auxiliary.NonPublicWatchTribute() end
 	local condition = orig_eff:GetCondition()
 	orig_eff:SetCondition(function(e, tp, eg, ep, ev, re, r, rp)
