@@ -1465,13 +1465,23 @@ end
 -- 结算实际成功特召后若出现异族或异属性，合并仅确认主卡组一次、洗切一次。
 function P.TagLockCost(p,c,trapCode)
 	if not c then return 0 end
-	local ex=aux.GetValueType(c)=="Group" and c or Group.FromCards(c)
+	local function isLockHost(tc)
+		return tc:IsLocation(LOCATION_MZONE) and tc:IsControler(p)
+			and tc:IsFaceup() and tc:IsStatus(STATUS_EFFECT_ENABLED)
+	end
+	local ex,ref
+	if aux.GetValueType(c)=="Group" then
+		ex=c
+		ref=c:Filter(isLockHost,nil):GetFirst()
+	else
+		ex=Group.FromCards(c)
+		if isLockHost(c) then ref=c end
+	end
+	if not ref then return 0 end
 	local other=Duel.IsExistingMatchingCard(function(tc)
 		return tc:IsFaceup() and tc:IsStatus(STATUS_EFFECT_ENABLED)
 	end,p,LOCATION_MZONE,0,1,ex)
 	if other then return 0 end
-	local ref=aux.GetValueType(c)=="Group" and c:Filter(Card.IsFaceup,nil):GetFirst() or c
-	if not ref or not ref:IsFaceup() then return 0 end
 	if trapCode==90846359 then
 		return P.Locked(90846359) and (ref:GetRace()<<8) or 0
 	elseif trapCode==53334471 then
@@ -2316,11 +2326,35 @@ function P.ConfirmHandPlacePred(p,viewer,pred,need)
 	if P.CanPlacePred(p,LOCATION_HAND,pred,need) then P.Show(p,viewer or (1-p),LOCATION_HAND) end
 end
 -- 手牌通常召唤/盖放确认（沿用血之代偿已验收口径，并按谓词过滤等级与可解放祭品数）。
-local function normalTributeOk(c,p)
+local function metaMock(m)
+	return {
+		GetLevel=function() return m.lv end,
+		IsLevelAbove=function(_,v) return m.lv>=v end,
+		IsLevelBelow=function(_,v) return m.lv<=v end,
+		GetAttribute=function() return m.attr end,
+		IsAttribute=function(_,a) return (m.attr&a)~=0 end,
+		IsNonAttribute=function(_,a) return (m.attr&a)==0 end,
+		GetRace=function() return m.race end,
+		IsRace=function(_,r) return (m.race&r)~=0 end,
+		IsSetCard=function(_,...) for _,s in ipairs({...}) do if P.HasSet(m.sc,s) then return true end end return false end,
+		GetType=function() return m.tp end,
+		GetOriginalType=function() return m.tp end,
+		IsType=function(_,t) return (m.tp&t)~=0 end,
+		GetCode=function() return m.id end,
+		GetOriginalCode=function() return m.id end,
+		IsCode=function(_,...) for _,c in ipairs({...}) do if P.MatchCode(m.id,c) then return true end end return false end,
+	}
+end
+local function normalTributeOk(c,p,mc)
 	if not Duel.IsPlayerCanRelease(p,c,REASON_SUMMON) then return false end
 	for _,ef in ipairs({c:IsHasEffect(EFFECT_UNRELEASABLE_SUM)}) do
 		local v=ef:GetValue()
-		if type(v)=="number" and v~=0 then return false end
+		if type(v)=="number" then
+			if v~=0 then return false end
+		elseif type(v)=="function" and mc then
+			local ok,res=pcall(v,ef,mc)
+			if ok and res then return false end
+		end
 	end
 	return true
 end
@@ -2330,26 +2364,39 @@ function P.ConfirmHandNormalSummonPred(p,pred,noTribute)
 	local canSum=Duel.IsPlayerCanSummon(p)
 	if canSum then
 		for _,ef in ipairs({Duel.IsPlayerAffectedByEffect(p,EFFECT_CANNOT_SUMMON)}) do
-			if ef:GetOwner():IsCode(23516703) and ef:GetTarget()(ef,nil,p) then canSum=false break end
+			local ow=ef:GetOwner()
+			if (ow:IsCode(23516703) or ow:IsCode(40172183)) and ef:GetTarget()(ef,nil,p) then canSum=false break end
 		end
 	end
 	if not canMSet and not canSum then return end
 	local mz=Duel.GetLocationCount(p,LOCATION_MZONE)
-	local rg=not noTribute and Duel.GetMatchingGroup(normalTributeOk,p,LOCATION_MZONE,0,nil,p) or nil
+	local rg=not noTribute and Duel.GetMatchingGroup(normalTributeOk,p,LOCATION_MZONE,0,nil,p,nil) or nil
+	local hasFnUnrel=false
+	if rg then
+		for tc in aux.Next(rg) do
+			for _,ef in ipairs({tc:IsHasEffect(EFFECT_UNRELEASABLE_SUM)}) do
+				if type(ef:GetValue())=="function" then hasFnUnrel=true break end
+			end
+			if hasFnUnrel then break end
+		end
+	end
 	local rcnt=rg and rg:GetCount() or 0
 	local hasFreeOnTrib=rg and rcnt>0 and Duel.GetMZoneCount(p,rg)>0
 	local counts=P.Counts(p)
 	for _,m in ipairs(P.GetCatalog()) do
 		if (m.tp&TYPE_MONSTER)~=0 and (m.tp&0x2000080)==0 and pred(m) and not P.IsKinshi(m.id) and P.Left(counts,m.id)>0 then
 			local ok=false
-			if noTribute then
+			if noTribute or m.lv<=4 then
 				ok=mz>0
-			elseif m.lv<=4 then
-				ok=mz>0
-			elseif m.lv<=6 then
-				ok=rcnt>=1 and (mz>0 or hasFreeOnTrib)
 			else
-				ok=rcnt>=2 and (mz>0 or hasFreeOnTrib)
+				local needTrib=m.lv<=6 and 1 or 2
+				if hasFnUnrel and rg then
+					local mc=metaMock(m)
+					local mg=rg:Filter(normalTributeOk,nil,p,mc)
+					ok=mg:GetCount()>=needTrib and (mz>0 or Duel.GetMZoneCount(p,mg)>0)
+				else
+					ok=rcnt>=needTrib and (mz>0 or hasFreeOnTrib)
+				end
 			end
 			if ok then P.Show(p,1-p,LOCATION_HAND) return end
 		end
@@ -2368,6 +2415,8 @@ function P.CanActivateField(p,id,sc)
 		GetOriginalCodeRule=function() return id end,
 		IsLocation=function(_,loc) return (loc&LOCATION_DECK)~=0 end,
 		GetLocation=function() return LOCATION_DECK end,
+		IsOnField=function() return false end,
+		IsSummonLocation=function() return false end,
 		GetControler=function() return p end,
 		IsControler=function(_,pl) return pl==p end,
 		IsFacedown=function() return false end,
@@ -2380,6 +2429,8 @@ function P.CanActivateField(p,id,sc)
 		IsHasType=function(_,t) return (t&EFFECT_TYPE_ACTIVATE)~=0 end,
 		IsActiveType=function(_,t) return (t&(TYPE_SPELL+TYPE_FIELD))~=0 end,
 		GetActiveType=function() return TYPE_SPELL+TYPE_FIELD end,
+		GetActivateLocation=function() return LOCATION_DECK end,
+		IsHasProperty=function() return false end,
 		GetHandler=function() return mockCard end,
 		GetHandlerPlayer=function() return p end,
 		GetOwner=function() return mockCard end,
