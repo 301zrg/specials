@@ -53,11 +53,42 @@ function c24096228.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 		end
 	end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TARGET)
+	local g
 	if Duel.GetLocationCount(tp,LOCATION_SZONE)>0 then
-		Duel.SelectTarget(tp,c24096228.filter1,tp,0,LOCATION_GRAVE,1,1,nil,e,tp,eg,ep,ev,re,r,rp)
+		g=Duel.SelectTarget(tp,c24096228.filter1,tp,0,LOCATION_GRAVE,1,1,nil,e,tp,eg,ep,ev,re,r,rp)
 	else
-		Duel.SelectTarget(tp,c24096228.filter2,tp,0,LOCATION_GRAVE,1,1,nil,e,tp,eg,ep,ev,re,r,rp)
+		g=Duel.SelectTarget(tp,c24096228.filter2,tp,0,LOCATION_GRAVE,1,1,nil,e,tp,eg,ep,ev,re,r,rp)
 	end
+	local tc=g:GetFirst()
+	if tc and (tc:IsType(TYPE_FIELD+TYPE_EQUIP+TYPE_CONTINUOUS) or tc:IsHasEffect(EFFECT_REMAIN_FIELD)) then
+		Duel.SetOperationInfo(0,CATEGORY_LEAVE_GRAVE,g,1,0,0)
+	end
+end
+function c24096228.nvcheck(category,nv0,nv1)
+	local ex,tg,ct,p,v=Duel.GetOperationInfo(0,category)
+	if not ex then return false end
+	if v==LOCATION_GRAVE then
+		if p==0 then return nv0
+		elseif p==1 then return nv1
+		elseif p==PLAYER_ALL then return nv0 and nv1
+		end
+	end
+	if tg and tg:GetCount()>0 then
+		return tg:IsExists(Card.IsHasEffect,1,nil,EFFECT_NECRO_VALLEY)
+	end
+	return false
+end
+function c24096228.is_necro_negated(e)
+	if not Duel.IsChainDisablable(0) or e:GetHandler():IsHasEffect(EFFECT_NECRO_VALLEY_IM) then return false end
+	local nv0=Duel.IsPlayerAffectedByEffect(0,EFFECT_NECRO_VALLEY)
+	local nv1=Duel.IsPlayerAffectedByEffect(1,EFFECT_NECRO_VALLEY)
+	if not nv0 and not nv1 then return false end
+	return c24096228.nvcheck(CATEGORY_SPECIAL_SUMMON,nv0,nv1)
+		or c24096228.nvcheck(CATEGORY_REMOVE,nv0,nv1)
+		or c24096228.nvcheck(CATEGORY_TOHAND,nv0,nv1)
+		or c24096228.nvcheck(CATEGORY_TODECK,nv0,nv1)
+		or c24096228.nvcheck(CATEGORY_TOEXTRA,nv0,nv1)
+		or c24096228.nvcheck(CATEGORY_LEAVE_GRAVE,nv0,nv1)
 end
 function c24096228.operation(e,tp,eg,ep,ev,re,r,rp)
 	local tc=Duel.GetFirstTarget()
@@ -93,7 +124,9 @@ function c24096228.operation(e,tp,eg,ep,ev,re,r,rp)
 		etc=g:GetNext()
 	end
 	if op then
-		if tc:IsSetCard(0x95) then
+		if c24096228.is_necro_negated(e) then
+			Duel.NegateEffect(0)
+		elseif tc:IsSetCard(0x95) then
 			op(e,tp,eg,ep,ev,re,r,rp)
 		else
 			op(te,tp,eg,ep,ev,re,r,rp)
