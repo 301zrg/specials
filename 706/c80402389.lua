@@ -32,7 +32,10 @@ function c80402389.wasfaceup(c)
 		and c==Duel.GetAttackTarget() and re:GetHandler()==Duel.GetAttacker() then
 		return bit.band(c:GetBattlePosition(),POS_FACEUP)~=0
 	end
-	return aux.WasFaceupBeforeLeaving and aux.WasFaceupBeforeLeaving(c) or c:IsPreviousPosition(POS_FACEUP)
+	if aux.WasFaceupBeforeLeaving then
+		return aux.WasFaceupBeforeLeaving(c)
+	end
+	return c:IsPreviousPosition(POS_FACEUP)
 end
 function c80402389.check(e,tp,eg,ep,ev,re,r,rp)
 	local tc=eg:GetFirst()

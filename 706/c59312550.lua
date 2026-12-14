@@ -14,8 +14,13 @@ function c59312550.initial_effect(c)
 end
 function c59312550.condition(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	return c:IsLocation(LOCATION_GRAVE) and c:IsReason(REASON_BATTLE)
-		and (aux.WasInAttackThroughoutBattle and aux.WasInAttackThroughoutBattle(c) or c:IsPreviousPosition(POS_FACEUP_ATTACK)) and c:IsPreviousControler(tp)
+	if not (c:IsLocation(LOCATION_GRAVE) and c:IsReason(REASON_BATTLE) and c:IsPreviousControler(tp)) then
+		return false
+	end
+	if aux.WasInAttackThroughoutBattle then
+		return aux.WasInAttackThroughoutBattle(c)
+	end
+	return c:IsPreviousPosition(POS_FACEUP_ATTACK)
 end
 function c59312550.filter(c,e,tp)
 	return c:IsSetCard(0x22) and c:IsAttackBelow(1700) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)

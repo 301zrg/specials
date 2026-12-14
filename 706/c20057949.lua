@@ -28,7 +28,13 @@ end
 function c20057949.checkop1(e,tp,eg,ep,ev,re,r,rp)
 	local tc=eg:GetFirst()
 	while tc do
-		if tc:IsPreviousLocation(LOCATION_MZONE) and (aux.WasFaceupBeforeLeaving and aux.WasFaceupBeforeLeaving(tc) or tc:IsPreviousPosition(POS_FACEUP)) and tc:IsPreviousSetCard(0x31) then
+		local faceup
+		if aux.WasFaceupBeforeLeaving then
+			faceup=aux.WasFaceupBeforeLeaving(tc)
+		else
+			faceup=tc:IsPreviousPosition(POS_FACEUP)
+		end
+		if tc:IsPreviousLocation(LOCATION_MZONE) and faceup and tc:IsPreviousSetCard(0x31) then
 			c20057949[tc:GetPreviousControler()]=true
 		end
 		tc=eg:GetNext()

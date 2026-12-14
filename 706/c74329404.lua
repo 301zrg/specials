@@ -33,7 +33,13 @@ c74329404.mentioned_counter={
 	[0x1c]=true,
 }
 function c74329404.ctfilter(c,tp)
-	return c:IsPreviousControler(tp) and c:IsPreviousLocation(LOCATION_MZONE) and (aux.WasFaceupBeforeLeaving and aux.WasFaceupBeforeLeaving(c) or c:IsPreviousPosition(POS_FACEUP)) and c:IsPreviousSetCard(0xc008)
+	if not (c:IsPreviousControler(tp) and c:IsPreviousLocation(LOCATION_MZONE) and c:IsPreviousSetCard(0xc008)) then
+		return false
+	end
+	if aux.WasFaceupBeforeLeaving then
+		return aux.WasFaceupBeforeLeaving(c)
+	end
+	return c:IsPreviousPosition(POS_FACEUP)
 end
 function c74329404.ctop(e,tp,eg,ep,ev,re,r,rp)
 	local ct=eg:FilterCount(c74329404.ctfilter,nil,tp)
