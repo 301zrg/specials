@@ -2178,9 +2178,9 @@ end
 function P.ConfirmDeckGravePred(p,viewer,pred,need)
 	if P.CanDeckGravePred(p,pred,need) then P.Show(p,viewer or (1-p),LOCATION_DECK) end
 end
-function P.CanDeckRemovePred(p,pred,need)
+function P.CanDeckRemovePred(p,pred,need,actor)
 	need=need or 1
-	if not Duel.IsPlayerCanRemove(p) then return false end
+	if not Duel.IsPlayerCanRemove(actor or p) then return false end
 	if P.Unknown(p,LOCATION_DECK)<need then return false end
 	local counts=P.Counts(p)
 	local total=0
@@ -2195,8 +2195,8 @@ function P.CanDeckRemovePred(p,pred,need)
 	end
 	return false
 end
-function P.ConfirmDeckRemovePred(p,viewer,pred,need)
-	if P.CanDeckRemovePred(p,pred,need) then P.Show(p,viewer or (1-p),LOCATION_DECK) end
+function P.ConfirmDeckRemovePred(p,viewer,pred,need,actor)
+	if P.CanDeckRemovePred(p,pred,need,actor) then P.Show(p,viewer or (1-p),LOCATION_DECK) end
 end
 function P.DeckSummonPred(p,pred,need,pos,ignoreCon,targetp)
 	need=need or 1
@@ -2478,6 +2478,50 @@ function P.ConfirmDeckActivateFieldPred(p,viewer,pred)
 			return
 		end
 	end
+end
+-- 检测当前决斗是否处于大师规则 1/2（单场地共存禁止、规则破坏旧场地；MR3 具备独立 SZONE 6/7 灵摆区，MR4/5 具备 MZONE 5/6 额外怪兽区）。
+function P.IsOldFieldRule()
+	if Duel.GetMasterRule then return Duel.GetMasterRule()<=2 end
+	if Duel.CheckLocation(0,LOCATION_SZONE,6) or Duel.GetFieldCard(0,LOCATION_SZONE,6)
+		or Duel.CheckLocation(1,LOCATION_SZONE,6) or Duel.GetFieldCard(1,LOCATION_SZONE,6) then
+		return false
+	end
+	if Duel.GetUsableMZoneCount(0)>Duel.GetLocationCount(0,LOCATION_MZONE)
+		or Duel.GetUsableMZoneCount(1)>Duel.GetLocationCount(1,LOCATION_MZONE)
+		or Duel.GetFieldCard(0,LOCATION_MZONE,5) or Duel.GetFieldCard(0,LOCATION_MZONE,6)
+		or Duel.GetFieldCard(1,LOCATION_MZONE,5) or Duel.GetFieldCard(1,LOCATION_MZONE,6) then
+		return false
+	end
+	return true
+end
+-- 效果直接发动场地魔法的共用替换处理（大师规则1/2下以 REASON_RULE 规则破坏己方既有场地与对方表侧场地，保留对方里侧场地；大师规则3+维持原样）。
+-- 返回发动前对方是否已有表侧场地魔法（供最后胜地保留可选抽卡资格）。
+function P.ActivateField(tc,tp,e,eg,ep,ev,re,r,rp,runCost)
+	local oldRule=P.IsOldFieldRule()
+	local opp_fc=Duel.GetFieldCard(1-tp,LOCATION_FZONE,0)
+	local had_opp_faceup=(opp_fc~=nil and opp_fc:IsFaceup())
+	local own_fc=Duel.GetFieldCard(tp,LOCATION_FZONE,0)
+	if own_fc then
+		if oldRule then
+			Duel.Destroy(own_fc,REASON_RULE)
+		else
+			Duel.SendtoGrave(own_fc,REASON_RULE)
+		end
+		Duel.BreakEffect()
+	end
+	Duel.MoveToField(tc,tp,tp,LOCATION_FZONE,POS_FACEUP,true)
+	if oldRule and opp_fc and opp_fc:IsLocation(LOCATION_FZONE) and opp_fc:IsFaceup() then
+		Duel.Destroy(opp_fc,REASON_RULE)
+	end
+	local te=tc:GetActivateEffect()
+	te:UseCountLimit(tp,1,true)
+	if runCost then
+		local tep=tc:GetControler()
+		local cost=te:GetCost()
+		if cost then cost(te,tep,eg,ep,ev,re,r,rp,1) end
+	end
+	Duel.RaiseEvent(tc,4179255,te,0,tp,tp,Duel.GetCurrentChain())
+	return had_opp_faceup
 end
 
 -- 手牌多张组合确认（计入已公开匹配手牌，仅在剩余未知手牌仍可凑齐 need 张时确认）。

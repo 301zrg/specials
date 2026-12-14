@@ -54,24 +54,29 @@ function c30353551.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	Duel.SetOperationInfo(0,CATEGORY_SPECIAL_SUMMON,nil,ct,tp,LOCATION_DECK)
 end
 function c30353551.operation(e,tp,eg,ep,ev,re,r,rp)
+	if not e:GetHandler():IsRelateToEffect(e) then return end
 	local ct=c30353551[tp]
-	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
-	local g=Duel.SelectMatchingCard(tp,c30353551.filter,tp,LOCATION_DECK,0,ct,ct,nil,e,tp)
-	if g:GetCount()==0 then
-		if ct>0 then aux.Proof.ConfirmDeckSummonNoZonePred(tp,function(m) return (m.tp&TYPE_NORMAL)~=0 and m.lv>=1 and m.lv<=2 end,ct,POS_FACEUP) end
-		return
-	end
-	local ft=Duel.GetLocationCount(tp,LOCATION_MZONE)
-	if ft>1 and Duel.IsPlayerAffectedByEffect(tp,59822133) then ft=1 end
-	if ft<=0 then
-		Duel.SendtoGrave(g,REASON_EFFECT)
-	elseif ft>=g:GetCount() then
-		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
-	else
+	if ct<=0 then return end
+	local avail=Duel.GetMatchingGroup(c30353551.filter,tp,LOCATION_DECK,0,nil,e,tp)
+	local n=math.min(ct,avail:GetCount())
+	if n>0 then
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
-		local sg=g:Select(tp,ft,ft,nil)
-		Duel.SpecialSummon(sg,0,tp,tp,false,false,POS_FACEUP)
-		g:Sub(sg)
-		Duel.SendtoGrave(g,REASON_EFFECT)
+		local g=avail:Select(tp,n,n,nil)
+		local ft=Duel.GetLocationCount(tp,LOCATION_MZONE)
+		if ft>1 and Duel.IsPlayerAffectedByEffect(tp,59822133) then ft=1 end
+		if ft<=0 then
+			Duel.Destroy(g,REASON_RULE)
+		elseif ft>=g:GetCount() then
+			Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
+		else
+			Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
+			local sg=g:Select(tp,ft,ft,nil)
+			Duel.SpecialSummon(sg,0,tp,tp,false,false,POS_FACEUP)
+			g:Sub(sg)
+			Duel.Destroy(g,REASON_RULE)
+		end
+	end
+	if n<ct then
+		aux.Proof.ConfirmDeckSummonNoZonePred(tp,function(m) return (m.tp&TYPE_NORMAL)~=0 and m.lv>=1 and m.lv<=2 end,1,POS_FACEUP)
 	end
 end

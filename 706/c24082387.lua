@@ -16,12 +16,22 @@ function c24082387.cost(e,tp,eg,ep,ev,re,r,rp,chk)
 	e:SetLabel(100)
 	return true
 end
-function c24082387.filter1(c,e,tp,cg,minc)
-	return c:IsSetCard(0xc) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
-		and cg:CheckWithSumEqual(Card.GetLevel,c:GetLevel(),minc,99)
+function c24082387.spfilter(c,e,tp)
+	return c:IsSetCard(0xc) and c:GetLevel()>0 and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
 end
 function c24082387.cgfilter(c)
 	return c:GetLevel()>0 and c:IsAbleToGraveAsCost() and bit.band(c:GetOriginalType(),TYPE_MONSTER)~=0
+end
+function c24082387.deck_levels(e,tp)
+	local lvs={}
+	local dg=Duel.GetMatchingGroup(c24082387.spfilter,tp,LOCATION_DECK,0,nil,e,tp)
+	for tc in aux.Next(dg) do
+		lvs[tc:GetLevel()]=true
+	end
+	return lvs
+end
+function c24082387.fselect(g,tp,lvs)
+	return Duel.GetMZoneCount(tp,g)>0 and lvs[g:GetSum(Card.GetLevel)]==true
 end
 function c24082387.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	local cg=Duel.GetMatchingGroup(c24082387.cgfilter,tp,LOCATION_MZONE,0,nil)
@@ -31,13 +41,15 @@ function c24082387.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then
 		if e:GetLabel()~=100 then return false end
 		e:SetLabel(0)
-		return Duel.IsExistingMatchingCard(c24082387.filter1,tp,LOCATION_DECK,0,1,nil,e,tp,cg,minc)
+		if cg:GetCount()<minc then return false end
+		local lvs=c24082387.deck_levels(e,tp)
+		if next(lvs)==nil then return false end
+		return cg:CheckSubGroup(c24082387.fselect,minc,cg:GetCount(),tp,lvs)
 	end
-	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
-	local rg=Duel.SelectMatchingCard(tp,c24082387.filter1,tp,LOCATION_DECK,0,1,1,nil,e,tp,cg,minc)
-	local lv=rg:GetFirst():GetLevel()
+	local lvs=c24082387.deck_levels(e,tp)
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)
-	local sg=cg:SelectWithSumEqual(tp,Card.GetLevel,lv,minc,99)
+	local sg=cg:SelectSubGroup(tp,c24082387.fselect,false,minc,cg:GetCount(),tp,lvs)
+	local lv=sg:GetSum(Card.GetLevel)
 	local lock=aux.Proof.TagLockCost(tp,sg)
 	e:SetLabel(lv,lock)
 	Duel.SendtoGrave(sg,REASON_COST)

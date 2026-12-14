@@ -12,8 +12,12 @@ function c21496848.initial_effect(c)
 	e1:SetOperation(c21496848.operation)
 	c:RegisterEffect(e1)
 end
+function c21496848.tgfilter(c,ty)
+	return c:IsType(ty) and c:IsAbleToGrave()
+end
 function c21496848.target(e,tp,eg,ep,ev,re,r,rp,chk)
-	if chk==0 then return Duel.GetFieldGroupCount(tp,LOCATION_DECK,0)>0 and Duel.GetFieldGroupCount(tp,0,LOCATION_DECK)>0 end
+	if chk==0 then return Duel.GetFieldGroupCount(tp,LOCATION_DECK,0)>0 and Duel.GetFieldGroupCount(tp,0,LOCATION_DECK)>0
+		and Duel.IsPlayerCanDiscardDeck(tp,1) and Duel.IsPlayerCanDiscardDeck(1-tp,1) end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_CARDTYPE)
 	local ac=Duel.AnnounceType(tp)
 	e:SetLabel(ac)
@@ -30,9 +34,9 @@ function c21496848.operation(e,tp,eg,ep,ev,re,r,rp)
 	if e:GetLabel()==1 then ty=TYPE_SPELL
 	elseif e:GetLabel()==2 then ty=TYPE_TRAP end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)
-	local g1=Duel.SelectMatchingCard(tp,Card.IsType,tp,LOCATION_DECK,0,1,1,nil,ty)
+	local g1=Duel.SelectMatchingCard(tp,c21496848.tgfilter,tp,LOCATION_DECK,0,1,1,nil,ty)
 	Duel.Hint(HINT_SELECTMSG,1-tp,HINTMSG_TOGRAVE)
-	local g2=Duel.SelectMatchingCard(1-tp,Card.IsType,1-tp,LOCATION_DECK,0,1,1,nil,ty)
+	local g2=Duel.SelectMatchingCard(1-tp,c21496848.tgfilter,1-tp,LOCATION_DECK,0,1,1,nil,ty)
 	local c1,c2=g1:GetCount(),g2:GetCount()
 	g1:Merge(g2)
 	if g1:GetCount()>0 then Duel.SendtoGrave(g1,REASON_EFFECT) end

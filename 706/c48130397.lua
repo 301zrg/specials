@@ -24,9 +24,64 @@ end
 function c48130397.filter3(c,e)
 	return c:IsOnField() and not c:IsImmuneToEffect(e)
 end
+function c48130397.discard_loses_chain_mat(c,tp)
+	for _,ef in ipairs({c:IsHasEffect(EFFECT_TO_GRAVE_REDIRECT)}) do
+		local v=ef:GetValue()
+		if type(v)=="function" then v=v(ef,c) end
+		if type(v)=="number" and bit.band(v,LOCATION_MZONE+LOCATION_GRAVE+LOCATION_HAND+LOCATION_DECK)==0 then
+			return true
+		end
+	end
+	if Duel.IsPlayerAffectedByEffect(tp,EFFECT_NECRO_VALLEY) then return true end
+	if Duel.IsExistingMatchingCard(function(kc)
+		return kc:IsFaceup() and kc:IsCode(88240808) and not kc:IsDisabled() and kc:IsStatus(STATUS_EFFECT_ENABLED)
+	end,tp,0,LOCATION_MZONE,1,nil) then
+		return true
+	end
+	return false
+end
+function c48130397.costfilter(c,e,tp,mg1,ce,mg3,mf,chkf,res1)
+	if not c:IsDiscardable() then return false end
+	if res1 then return true end
+	if not ce then return false end
+	if not mg3 or not mg3:IsContains(c) then
+		return Duel.IsExistingMatchingCard(c48130397.filter2,tp,LOCATION_EXTRA,0,1,nil,e,tp,mg3,mf,chkf)
+	end
+	if not c48130397.discard_loses_chain_mat(c,tp) then
+		return Duel.IsExistingMatchingCard(c48130397.filter2,tp,LOCATION_EXTRA,0,1,nil,e,tp,mg3,mf,chkf)
+	end
+	local mg3_sub=mg3:Clone()
+	mg3_sub:RemoveCard(c)
+	return Duel.IsExistingMatchingCard(c48130397.filter2,tp,LOCATION_EXTRA,0,1,nil,e,tp,mg3_sub,mf,chkf)
+end
 function c48130397.cost(e,tp,eg,ep,ev,re,r,rp,chk)
-	if chk==0 then return Duel.IsExistingMatchingCard(Card.IsDiscardable,tp,LOCATION_HAND,0,1,e:GetHandler()) end
-	Duel.DiscardHand(tp,Card.IsDiscardable,1,1,REASON_COST+REASON_DISCARD)
+	local kaiser_flag=Duel.GetFieldGroupCount(tp,0,LOCATION_MZONE)>0
+	if kaiser_flag then
+		Duel.RegisterFlagEffect(tp,35059553,RESET_PHASE+PHASE_END,0,1)
+	end
+	local chkf=tp
+	local mg1=Duel.GetFusionMaterial(tp):Filter(Card.IsOnField,nil)
+	local mg2=Duel.GetMatchingGroup(c48130397.filter0,tp,0,LOCATION_MZONE,nil)
+	mg1:Merge(mg2)
+	local res1=Duel.IsExistingMatchingCard(c48130397.filter2,tp,LOCATION_EXTRA,0,1,nil,e,tp,mg1,nil,chkf)
+	local ce=Duel.GetChainMaterial(tp)
+	local mg3,mf=nil,nil
+	if not res1 and ce~=nil then
+		local fgroup=ce:GetTarget()
+		mg3=fgroup(ce,e,tp)
+		mf=ce:GetValue()
+	end
+	if chk==0 then
+		local ok=Duel.IsExistingMatchingCard(c48130397.costfilter,tp,LOCATION_HAND,0,1,e:GetHandler(),e,tp,mg1,ce,mg3,mf,chkf,res1)
+		if kaiser_flag then
+			Duel.ResetFlagEffect(tp,35059553)
+		end
+		return ok
+	end
+	Duel.DiscardHand(tp,c48130397.costfilter,1,1,REASON_COST+REASON_DISCARD,e:GetHandler(),e,tp,mg1,ce,mg3,mf,chkf,res1)
+	if kaiser_flag then
+		Duel.ResetFlagEffect(tp,35059553)
+	end
 end
 function c48130397.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then

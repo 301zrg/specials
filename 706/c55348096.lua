@@ -13,7 +13,7 @@ function c55348096.tgfilter(c)
 	return c:IsType(TYPE_EQUIP) and c:IsAbleToGrave()
 end
 function c55348096.target(e,tp,eg,ep,ev,re,r,rp,chk)
-	if chk==0 then return Duel.GetFieldGroupCount(tp,0,LOCATION_DECK)>0 end
+	if chk==0 then return Duel.GetFieldGroupCount(tp,0,LOCATION_DECK)>0 and Duel.IsPlayerCanDiscardDeck(1-tp,1) end
 	Duel.SetOperationInfo(0,CATEGORY_TOGRAVE,nil,1,1-tp,LOCATION_DECK)
 end
 function c55348096.activate(e,tp,eg,ep,ev,re,r,rp)

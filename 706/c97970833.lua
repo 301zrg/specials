@@ -23,17 +23,8 @@ end
 function c97970833.activate(e,tp,eg,ep,ev,re,r,rp)
 	local tc=Duel.GetFirstMatchingCard(c97970833.filter,tp,LOCATION_DECK,0,nil,tp)
 	if tc then
-		local fc=Duel.GetFieldCard(tp,LOCATION_FZONE,0)
-		if fc then
-			Duel.SendtoGrave(fc,REASON_RULE)
-			Duel.BreakEffect()
-		end
-		Duel.MoveToField(tc,tp,tp,LOCATION_FZONE,POS_FACEUP,true)
-		fc=Duel.GetFieldCard(1-tp,LOCATION_FZONE,0)
-		local te=tc:GetActivateEffect()
-		te:UseCountLimit(tp,1,true)
-		Duel.RaiseEvent(tc,4179255,te,0,tp,tp,Duel.GetCurrentChain())
-		if fc and fc:IsFaceup() and Duel.IsPlayerCanDraw(1-tp,1) and Duel.SelectYesNo(1-tp,aux.Stringid(97970833,0)) then
+		local had_opp_faceup=aux.Proof.ActivateField(tc,tp,e,eg,ep,ev,re,r,rp,false)
+		if had_opp_faceup and Duel.IsPlayerCanDraw(1-tp,1) and Duel.SelectYesNo(1-tp,aux.Stringid(97970833,0)) then
 			Duel.BreakEffect()
 			Duel.Draw(1-tp,1,REASON_EFFECT)
 		end

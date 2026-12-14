@@ -65,6 +65,9 @@ function c57108202.filterd(c,tp)
 	return c:IsSetCard(0x26) and lv>0 and c:IsAbleToGrave()
 		and Duel.IsExistingMatchingCard(c57108202.filter,tp,LOCATION_GRAVE,0,1,nil,lv)
 end
+function c57108202.filterd_res(c)
+	return c:IsSetCard(0x26) and c:IsType(TYPE_MONSTER) and c:IsAbleToGrave()
+end
 function c57108202.tgd(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return Duel.IsExistingMatchingCard(c57108202.filterd,tp,LOCATION_HAND,0,1,nil,tp) end
 	Duel.SetOperationInfo(0,CATEGORY_TOGRAVE,nil,1,tp,LOCATION_HAND)
@@ -72,16 +75,10 @@ function c57108202.tgd(e,tp,eg,ep,ev,re,r,rp,chk)
 end
 function c57108202.opd(e,tp,eg,ep,ev,re,r,rp)
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)
-	local g=Duel.SelectMatchingCard(tp,c57108202.filterd,tp,LOCATION_HAND,0,1,1,nil,tp)
+	local g=Duel.SelectMatchingCard(tp,c57108202.filterd_res,tp,LOCATION_HAND,0,1,1,nil)
 	local tc=g:GetFirst()
 	if not tc then
-		local lvs={}
-		for gc in aux.Next(Duel.GetMatchingGroup(function(c) return c:IsSetCard(0x26) and c:GetLevel()>0 and c:IsAbleToHand() end,tp,LOCATION_GRAVE,0,nil)) do
-			lvs[gc:GetLevel()]=true
-		end
-		if next(lvs)~=nil then
-			aux.Proof.ConfirmHandActionPred(tp,1-tp,"grave",function(m) return (m.tp&TYPE_MONSTER)~=0 and aux.Proof.HasSet(m.sc,0x26) and lvs[m.lv] end)
-		end
+		aux.Proof.ConfirmHandActionPred(tp,1-tp,"grave",function(m) return (m.tp&TYPE_MONSTER)~=0 and aux.Proof.HasSet(m.sc,0x26) end)
 		return
 	end
 	Duel.SendtoGrave(tc,REASON_EFFECT)
