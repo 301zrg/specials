@@ -75,7 +75,12 @@ function c57108202.tgd(e,tp,eg,ep,ev,re,r,rp,chk)
 end
 function c57108202.opd(e,tp,eg,ep,ev,re,r,rp)
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)
-	local g=Duel.SelectMatchingCard(tp,c57108202.filterd_res,tp,LOCATION_HAND,0,1,1,nil)
+	local g
+	if Duel.IsExistingMatchingCard(c57108202.filterd,tp,LOCATION_HAND,0,1,nil,tp) then
+		g=Duel.SelectMatchingCard(tp,c57108202.filterd,tp,LOCATION_HAND,0,1,1,nil,tp)
+	else
+		g=Duel.SelectMatchingCard(tp,c57108202.filterd_res,tp,LOCATION_HAND,0,1,1,nil)
+	end
 	local tc=g:GetFirst()
 	if not tc then
 		aux.Proof.ConfirmHandActionPred(tp,1-tp,"grave",function(m) return (m.tp&TYPE_MONSTER)~=0 and aux.Proof.HasSet(m.sc,0x26) end)

@@ -2494,9 +2494,9 @@ function P.IsOldFieldRule()
 	end
 	return true
 end
--- 效果直接发动场地魔法的共用替换处理（大师规则1/2下以 REASON_RULE 规则破坏己方既有场地与对方表侧场地，保留对方里侧场地；大师规则3+维持原样）。
--- 返回发动前对方是否已有表侧场地魔法（供最后胜地保留可选抽卡资格）。
-function P.ActivateField(tc,tp,e,eg,ep,ev,re,r,rp,runCost)
+-- 效果直接放置/发动场地魔法时的纯场地替换处理（大师规则1/2下以 REASON_RULE 规则破坏己方既有场地与对方表侧场地，保留对方里侧场地；大师规则3+维持原样）。
+-- 返回放置前对方是否已有表侧场地魔法（供最后胜地保留可选抽卡资格）。
+function P.PlaceField(tc,tp)
 	local oldRule=P.IsOldFieldRule()
 	local opp_fc=Duel.GetFieldCard(1-tp,LOCATION_FZONE,0)
 	local had_opp_faceup=(opp_fc~=nil and opp_fc:IsFaceup())
@@ -2513,6 +2513,11 @@ function P.ActivateField(tc,tp,e,eg,ep,ev,re,r,rp,runCost)
 	if oldRule and opp_fc and opp_fc:IsLocation(LOCATION_FZONE) and opp_fc:IsFaceup() then
 		Duel.Destroy(opp_fc,REASON_RULE)
 	end
+	return had_opp_faceup
+end
+-- 效果直接发动场地魔法的共用替换处理（在 P.PlaceField 基础上补齐发动次数计数、可选费用与 4179255 事件）。
+function P.ActivateField(tc,tp,e,eg,ep,ev,re,r,rp,runCost)
+	local had_opp_faceup=P.PlaceField(tc,tp)
 	local te=tc:GetActivateEffect()
 	te:UseCountLimit(tp,1,true)
 	if runCost then
