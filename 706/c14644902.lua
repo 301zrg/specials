@@ -49,6 +49,8 @@ function c14644902.operation(e,tp,eg,ep,ev,re,r,rp)
 				e1:SetReset(RESET_PHASE+PHASE_END)
 				e1:SetCountLimit(1)
 				Duel.RegisterEffect(e1,tp)
+			else
+				aux.Proof.ConfirmExtraSummonPred(tp,function(m) return (m.tp&TYPE_FUSION)~=0 end,POS_FACEUP,0,false,nil)
 			end
 		end
 	end
