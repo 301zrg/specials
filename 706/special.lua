@@ -1492,7 +1492,7 @@ function P.TagLockCost(p,c,trapCode)
 	if P.Locked(90846359) then val=val|(ref:GetRace()<<8) end
 	return val
 end
-function P.TagLockConfirm(p,lockVal,g,legacyIsAttr)
+function P.TagLockConfirm(p,lockVal,g,legacyIsAttr,loc)
 	if not lockVal or lockVal==0 or not g then return end
 	local oldAttr,oldRace
 	if legacyIsAttr==true then
@@ -1515,7 +1515,7 @@ function P.TagLockConfirm(p,lockVal,g,legacyIsAttr)
 	else
 		for tc in aux.Next(g) do chk(tc) end
 	end
-	if diff then P.Show(p,1-p,LOCATION_DECK) end
+	if diff then P.Show(p,1-p,loc or LOCATION_DECK) end
 end
 
 local ritualAttr={
@@ -2256,14 +2256,35 @@ end
 function P.ConfirmDeckSummonSameNamePred(p,pred,need,pos,ignoreCon)
 	if P.DeckSummonSameNamePred(p,pred,need,pos,ignoreCon) then P.Show(p,1-p,LOCATION_DECK) end
 end
-function P.HandSummonPred(p,pred,need,pos,ignoreCon,targetp)
+local function applyKnownExtra(p,counts,knownExtra)
+	if not knownExtra then return 0,{} end
+	local extraUnk=0
+	local set={}
+	local function handle(kc)
+		if kc and kc:IsLocation(LOCATION_HAND) and kc:IsControler(p) and not set[kc] then
+			set[kc]=true
+			if not P.Known(kc) then
+				extraUnk=extraUnk+1
+				P.CountCopy(counts,p,kc)
+			end
+		end
+	end
+	if aux.GetValueType(knownExtra)=="Group" then
+		for kc in aux.Next(knownExtra) do handle(kc) end
+	else
+		handle(knownExtra)
+	end
+	return extraUnk,set
+end
+function P.HandSummonPred(p,pred,need,pos,ignoreCon,targetp,knownExtra)
 	need=need or 1
 	targetp=targetp or p
 	if need>1 and Duel.IsPlayerAffectedByEffect(p,59822133) then return false end
 	local mz=targetp==p and Duel.GetLocationCount(p,LOCATION_MZONE) or Duel.GetLocationCount(targetp,LOCATION_MZONE,p)
 	if mz<need or not Duel.IsPlayerCanSpecialSummon(p) then return false end
-	if P.Unknown(p,LOCATION_HAND)<need then return false end
 	local counts=P.Counts(p)
+	local extraUnk=applyKnownExtra(p,counts,knownExtra)
+	if P.Unknown(p,LOCATION_HAND)-extraUnk<need then return false end
 	local total=0
 	for _,m in ipairs(P.GetCatalog()) do
 		if (m.tp&0x1)~=0 and (ignoreCon or (m.tp&0x2000080)==0) and pred(m) then
@@ -2276,8 +2297,8 @@ function P.HandSummonPred(p,pred,need,pos,ignoreCon,targetp)
 	end
 	return false
 end
-function P.ConfirmHandSummonPred(p,pred,pos,need,ignoreCon,targetp)
-	if P.HandSummonPred(p,pred,need or 1,pos,ignoreCon,targetp) then P.Show(p,1-p,LOCATION_HAND) end
+function P.ConfirmHandSummonPred(p,pred,pos,need,ignoreCon,targetp,knownExtra)
+	if P.HandSummonPred(p,pred,need or 1,pos,ignoreCon,targetp,knownExtra) then P.Show(p,1-p,LOCATION_HAND) end
 end
 function P.ConfirmHandDeckSummonPred(p,pred,pos,ignoreCon,targetp)
 	if P.HandSummonPred(p,pred,1,pos,ignoreCon,targetp) then P.Show(p,1-p,LOCATION_HAND) end
@@ -2454,6 +2475,231 @@ function P.ConfirmDeckActivateFieldPred(p,viewer,pred)
 		if (m.tp&(TYPE_SPELL+TYPE_FIELD))==(TYPE_SPELL+TYPE_FIELD) and pred(m)
 			and P.Left(counts,m.id)>0 and P.CanActivateField(p,m.id,m.sc) then
 			P.Show(p,viewer or (1-p),LOCATION_DECK)
+			return
+		end
+	end
+end
+
+-- 手牌多张组合确认（计入已公开匹配手牌，仅在剩余未知手牌仍可凑齐 need 张时确认）。
+function P.ConfirmHandNeedPred(p,viewer,act,pred,need,knownFilter,knownExtra)
+	need=need or 1
+	if act=="grave" and not Duel.IsPlayerCanSendtoGrave(p) then return end
+	if act=="remove" and not Duel.IsPlayerCanRemove(p) then return end
+	if act=="sset" and Duel.GetLocationCount(p,LOCATION_SZONE)<need then return end
+	local counts=P.Counts(p)
+	local extraUnk,extraSet=applyKnownExtra(p,counts,knownExtra)
+	local knownMatch=0
+	if knownFilter then
+		for c in aux.Next(Duel.GetFieldGroup(p,LOCATION_HAND,0)) do
+			if (P.Known(c) or extraSet[c]) and knownFilter(c) then knownMatch=knownMatch+1 end
+		end
+	end
+	local rem=need-knownMatch
+	if rem<=0 then return end
+	if P.Unknown(p,LOCATION_HAND)-extraUnk<rem then return end
+	local total=0
+	for _,m in ipairs(P.GetCatalog()) do
+		if pred(m) then
+			local left=P.Left(counts,m.id)
+			if left>0 then
+				total=total+left
+				if total>=rem then P.Show(p,viewer or (1-p),LOCATION_HAND) return end
+			end
+		end
+	end
+end
+function P.ConfirmHandSummonNeedPred(p,pred,pos,need,knownFilter,ignoreCon,targetp,knownExtra)
+	need=need or 1
+	targetp=targetp or p
+	if need>1 and Duel.IsPlayerAffectedByEffect(p,59822133) then return end
+	local mz=targetp==p and Duel.GetLocationCount(p,LOCATION_MZONE) or Duel.GetLocationCount(targetp,LOCATION_MZONE,p)
+	if mz<need or not Duel.IsPlayerCanSpecialSummon(p) then return end
+	local counts=P.Counts(p)
+	local extraUnk,extraSet=applyKnownExtra(p,counts,knownExtra)
+	local knownMatch=0
+	if knownFilter then
+		for c in aux.Next(Duel.GetFieldGroup(p,LOCATION_HAND,0)) do
+			if (P.Known(c) or extraSet[c]) and knownFilter(c) then knownMatch=knownMatch+1 end
+		end
+	end
+	local rem=need-knownMatch
+	if rem<=0 then return end
+	if P.Unknown(p,LOCATION_HAND)-extraUnk<rem then return end
+	local total=0
+	for _,m in ipairs(P.GetCatalog()) do
+		if (m.tp&0x1)~=0 and (ignoreCon or (m.tp&0x2000080)==0) and pred(m) then
+			local left=P.Left(counts,m.id)
+			if left>0 and P.CanSummon(p,m.id,pos,nil,targetp) then
+				total=total+left
+				if total>=rem then P.Show(p,1-p,LOCATION_HAND) return end
+			end
+		end
+	end
+end
+-- 被选中者(21888494)：手牌需凑齐 1 可特召怪兽 + 2 魔陷。
+function P.ConfirmHandChosenOne(p,e)
+	if Duel.GetLocationCount(p,LOCATION_MZONE)<=0 or not Duel.IsPlayerCanSpecialSummon(p) then return end
+	local knownMon,knownST=0,0
+	for c in aux.Next(Duel.GetFieldGroup(p,LOCATION_HAND,0)) do
+		if P.Known(c) then
+			if c:IsType(TYPE_SPELL+TYPE_TRAP) then knownST=knownST+1
+			elseif c:IsCanBeSpecialSummoned(e,0,p,false,false) then knownMon=knownMon+1 end
+		end
+	end
+	local needMon=knownMon>=1 and 0 or 1
+	local needST=knownST>=2 and 0 or (2-knownST)
+	if needMon+needST<=0 or P.Unknown(p,LOCATION_HAND)<needMon+needST then return end
+	local counts=P.Counts(p)
+	local monOk=(needMon==0)
+	local stTotal=0
+	for _,m in ipairs(P.GetCatalog()) do
+		if not monOk and (m.tp&0x1)~=0 and (m.tp&0x2000080)==0 and P.Left(counts,m.id)>0 and P.CanSummon(p,m.id,POS_FACEUP) then
+			monOk=true
+		end
+		if stTotal<needST and (m.tp&(TYPE_SPELL+TYPE_TRAP))~=0 then
+			local left=P.Left(counts,m.id)
+			if left>0 then stTotal=stTotal+left end
+		end
+		if monOk and stTotal>=needST then P.Show(p,1-p,LOCATION_HAND) return end
+	end
+end
+-- 卡组置顶失败确认（不检查卡组封锁，成功置顶时不洗切）。
+function P.ConfirmDeckTopPred(p,viewer,pred,need)
+	need=need or 1
+	if P.Unknown(p,LOCATION_DECK)<need then return end
+	local counts=P.Counts(p)
+	local total=0
+	for _,m in ipairs(P.GetCatalog()) do
+		if pred(m) then
+			local left=P.Left(counts,m.id)
+			if left>0 then
+				total=total+left
+				if total>=need then P.Show(p,viewer or (1-p),LOCATION_DECK) return end
+			end
+		end
+	end
+end
+-- 卡组直接盖放魔陷失败确认（场地魔法不受普通魔陷区满格限制；不检查卡组封锁）。
+function P.ConfirmDeckSSetPred(p,viewer,pred,need)
+	need=need or 1
+	if P.Unknown(p,LOCATION_DECK)<need then return end
+	local sz=Duel.GetLocationCount(p,LOCATION_SZONE)
+	local counts=P.Counts(p)
+	local total=0
+	for _,m in ipairs(P.GetCatalog()) do
+		local isField=(m.tp&(TYPE_SPELL+TYPE_FIELD))==(TYPE_SPELL+TYPE_FIELD)
+		if pred(m) and not P.IsKinshi(m.id) and (sz>=need or (need==1 and isField)) then
+			local left=P.Left(counts,m.id)
+			if left>0 then
+				total=total+left
+				if total>=need then P.Show(p,viewer or (1-p),LOCATION_DECK) return end
+			end
+		end
+	end
+end
+-- 魔术礼帽(81210420)：从卡组把魔陷当作通常怪兽里侧特召的失败确认。
+function P.ConfirmDeckSpellTrapSummon(p,need,pos)
+	need=need or 2
+	if P.Locked(1149109) or not Duel.IsPlayerCanSpecialSummon(p) then return end
+	if need>1 and Duel.IsPlayerAffectedByEffect(p,59822133) then return end
+	if Duel.GetLocationCount(p,LOCATION_MZONE)<need then return end
+	if P.Unknown(p,LOCATION_DECK)<need then return end
+	local counts=P.Counts(p)
+	local total=0
+	for _,m in ipairs(P.GetCatalog()) do
+		if (m.tp&(TYPE_SPELL+TYPE_TRAP))~=0 and not P.IsKinshi(m.id) then
+			local left=P.Left(counts,m.id)
+			if left>0 and Duel.IsPlayerCanSpecialSummonMonster(p,m.id,nil,TYPE_MONSTER+TYPE_NORMAL,0,0,0,0,0,pos or POS_FACEDOWN_DEFENSE) then
+				total=total+left
+				if total>=need then P.Show(p,1-p,LOCATION_DECK) return end
+			end
+		end
+	end
+end
+
+-- 1103 非禁额外卡组全池紧凑元数据索引（345 张，懒解析并缓存）与非正规直招限制表（78 张）。
+local rawExtraCatalog={
+"698785,800021,8,3000,2000,2000,10,0;900787,2021,6,2000,1100,2000,8,29;1412158,61,6,1200,500,20,1,0;1546123,61,10,4000,2800,20,10,93;1641882,41,3,900,700,4000,1,0;1945387,61,8,2600,2100,1,4,3008;2111707,61,6,2200,1900,20,10,0;2203790,2021,6,2300,1300,1,1,100d;2322421,2021,8,3000,1500,1,10,66;2403771,2021,7,2300,2500,20,1,c2;2504891,41,7,2650,2250,2,20,0;2766877,800021,2,1500,1100,80,8,10",
+"2772236,2021,6,1400,1200,1000,10,e;2956282,2021,6,2500,1800,2000,1,2a;3366982,61,5,1700,1500,2000,8,0;3429238,2021,6,2400,2000,1,1,66;3642509,61,8,2800,2200,1,8,3008;3897065,61,9,3600,3000,20,1,1016;3989465,800021,3,1800,1400,1,4,39;4290468,2021,6,2200,2000,400,8,123;4796100,61,6,2100,1800,4000,8,1b;5014629,800021,3,1900,1000,20000,2,0;5128859,61,8,2800,2300,1,2,93008;5309481,2021,6,2450,0,10,20,0",
+"5368615,41,6,2200,1600,20,1,16;5600127,41,7,2200,2000,40,2,0;6021033,2021,6,2400,1500,10,4,0;6150044,61,9,3800,2500,1,10,0;6588580,2021,8,2400,1200,20,4,2;6602300,61,8,2800,2300,80,4,0;6840573,41,5,1380,1530,8,20,0;7243511,61,6,2800,200,4000,1,1d6;7841112,2021,10,3800,3000,2000,8,3f;8310162,2021,10,4000,4000,2000,20,23;8327462,41,6,1900,1700,200,8,0;8611007,2021,6,2500,1200,2000,4,39",
+"9012916,2021,8,2800,1600,2000,20,0;9293977,41,6,1850,1700,20,8,0;9653271,41,5,1900,1400,1000,8,0;9888196,2021,10,3300,3300,20,20,1;9910360,61,8,2500,2000,40,2,12;10002346,800021,2,500,1800,100,1,0;10248389,61,7,2100,800,1,1,93;10365322,61,6,2300,1600,20,1,0;10526791,61,8,2600,2300,1,1,3008;10755984,2021,7,2600,1800,100000,8,10;10920352,61,6,2400,2000,1,2,a008;11411223,800021,4,2400,2400,1,10,48",
+"11502550,61,7,2500,2000,1,8,93008;11901678,41,9,3200,2500,2000,20,45;12533811,800021,1,900,900,2000,1,0;12652643,61,10,4400,3400,20,1,7;12986807,2021,6,2400,800,1,4,39;13108445,61,6,1400,2600,40,1,1047;13293158,61,8,1900,2300,8,1,6008;13574687,2021,3,0,0,20,4,0;13722870,61,6,2200,800,1,20,0;13756293,61,7,2400,1100,2000,20,6d;13803864,61,6,300,100,4,10,183;13857930,61,4,500,1100,400,10,1f",
+"13995824,2021,7,2500,2000,4000,10,0;14017402,61,10,3200,2000,2000,8,0;14225239,61,5,1400,1000,1,2,3008;15237615,41,6,2100,1700,1,1,0;16304628,61,6,2200,2600,1,1,3008;16507828,41,6,2200,2000,10000,2,0;16527176,2001,9,3000,1800,4000,1,2a;17032740,61,9,3000,2500,1,20,900cf3008;17548456,2021,10,2800,2000,10000,4,22;17760003,2021,6,2400,1600,20,20,2;17881964,41,4,1500,1250,2000,20,0;18013090,2021,7,2800,1800,1,4,66",
+"19066538,41,6,2100,1800,40,2,0;19204398,2021,8,2400,1600,20,20,1;19974580,2021,6,2500,1300,2000,1,25;20374351,2021,7,2700,1800,80,4,39;21113684,61,10,1400,2800,2,10,6e;21175632,41,7,2800,2000,4,10,0;21249921,2021,6,1900,1200,2000,8,29;21947653,61,6,2400,1500,8,10,6008;22061412,61,8,2600,2100,1,10,3008;22160245,61,6,2100,1200,8,4,6008;22858242,2021,7,2500,1800,4000,1,0;23693634,2021,8,2800,1000,1,20,0",
+"23874409,2021,7,2600,1900,20,1,11;23995346,41,12,4500,3800,2000,10,dd;24221808,2021,9,3300,3000,100000,20,45;24696097,2021,10,3300,2500,2000,8,0;24943456,2021,5,2300,1000,1,1,27;25119460,61,6,2100,2200,20,10,0;25132288,2021,8,2600,2100,2000,10,0;25165047,3021,8,2900,2400,2000,1,0;25366484,61,8,2500,2100,1,10,1843008;25655502,41,7,2300,2000,8,20,0;25682811,2021,8,2000,1200,2000,8,29;25862681,2021,7,2100,3000,2000,10,0",
+"25958491,2021,7,2100,2000,4,10,0;26304459,2021,7,2500,200,80,4,2c;26593852,2021,5,2200,1200,20,20,1;27134689,41,9,4200,3700,4000,1,0;27315304,2021,9,2500,1500,1000,8,0;27346636,61,8,3000,2800,8000,4,1019;28593363,41,5,1900,1600,20000,2,0;28677304,61,7,2500,2000,1,20,93008;29071332,2021,4,1800,1200,20,10,0;29343734,61,10,2900,2600,1,10,3008;29552709,2021,6,2000,1300,100000,8,10;29765339,2021,7,1500,1500,1000,10,e",
+"29929832,41,5,1700,1600,20000,2,0;29981921,2021,5,2500,1400,1,20,103d;30604579,2021,10,3500,2800,8000,1,4b;30757396,2021,8,2800,1300,8,20,0;31111109,61,12,2500,2500,1,10,93008;31339260,41,3,1200,900,10,20,0;31385077,2021,8,2500,1800,4,10,cf;31386180,800021,5,2600,1700,4,10,0;31632536,2021,5,2400,200,1,4,39;31919988,2021,4,2000,1000,8,20,0;31924889,2021,7,400,1800,2,10,0;32003338,800021,3,0,2900,20,20,48",
+"32355828,41,6,1700,1900,10,20,0;32485271,41,6,2000,1800,400,20,0;32751480,41,6,2100,1700,100,1,0;32752319,61,10,-2,-2,20,10,16;33198837,2021,5,2200,1700,4000,1,2a;33236860,2021,8,2800,2000,200,20,33;33413279,2021,6,2500,1800,2,10,0;33574806,61,8,2500,2000,1,20,3008;33691040,41,5,1900,1500,10000,1,0;33972299,2021,6,1800,2800,20,1,2;34109611,2021,4,1400,1200,100000,8,10;34116027,2021,6,2400,800,2000,8,29",
+"35752363,41,5,1900,1500,80,4,0;35809262,61,6,2100,1200,1,8,1843008;35952884,2021,12,4000,4000,2000,10,0;36256625,61,8,3000,2000,20,1,1016;36407615,2021,7,2600,2600,8,20,cf0045;37057012,61,7,2600,1900,20,1,93;37421579,41,3,1100,800,80,4,0;37474917,2021,5,1000,1500,1,1,66;37926346,800021,4,1900,0,8,20,100a;37993923,2021,6,1400,2600,1,1,43;38354937,2021,9,2500,2000,20,20,1002;39402797,2021,10,3000,2800,2000,4,0",
+"39477584,2021,10,3000,2000,8,10,35;39823987,2021,8,3000,2800,2000,10,0;39987164,800021,4,2500,2100,4,10,30;40101111,61,10,2900,1700,100000,10,0;40173854,41,5,1850,1300,40,2,0;40391316,61,5,0,2500,4000,10,f;40418351,61,8,1000,1000,20,20,4093;40529384,2021,7,2400,1600,2000,20,0;40854197,61,8,2500,2000,1,2,3008;41436536,61,6,2100,1200,1,4,3008;41462083,41,7,2400,2000,2000,8,0;41517968,61,6,2000,1000,1,20,3008",
+"41544074,41,4,1300,1100,2,20,cf;42810973,2021,7,2300,2000,1,1,43;43366227,2021,7,2300,1800,1,1,66;43378048,61,12,0,0,8,20,144;43385557,2021,5,2400,1700,100000,10,16;43925870,2021,7,2000,1600,20,8,2;43932460,2021,7,2350,1600,100,1,2a;44155002,2021,4,2300,1000,4000,10,35;44508094,2021,8,2500,2000,2000,8,a3;45037489,2021,8,2700,2300,1,8,0;45170821,61,8,2800,2100,1,20,5008;45215453,2021,7,1700,2800,4,10,30",
+"45231177,41,5,1800,1600,1,4,0;45298492,2021,5,2100,1000,1,1,66;45379225,2021,7,2400,2000,100000,1,0;45500495,2021,6,2200,1800,400,10,0;46195773,2021,6,2500,1500,1,8,66;46696593,41,6,2300,1800,200,4,0;46759931,61,8,2500,2000,1,20,5008;47395382,2021,5,2300,1800,8,10,35;47421985,2021,6,2300,1800,20,2,2;47506081,800021,3,2000,1900,10000,4,0;47737087,61,6,2000,2500,1,1,3008;47805931,800021,3,1800,1800,800,10,48",
+"48156348,61,6,2400,1500,200,20,1019;48370501,2021,7,1800,1000,4,10,30;48928529,800021,1,500,500,2,20,7b0048;48996569,61,7,2500,2000,1,1,93008;49352945,61,9,3000,2500,1,8,93008;49389523,2021,8,2800,2000,4000,10,0;49597193,61,6,1800,1800,1000,1,1047;49868263,61,6,2000,1200,1,1,66;50091196,3021,2,200,1500,20,10,1017;50278554,2021,9,3000,2200,2000,1,24;50282757,61,6,2000,2500,8,4,6008;50321796,2021,6,2300,1400,40000,2,2f",
+"51447164,2021,10,3300,2200,20,1,27;51828629,41,5,1850,1500,1,10,0;52031567,61,6,1900,3000,1,1,3008;52352005,2021,9,3100,2600,8000,1,b0100d;52687916,2021,9,2700,2000,2000,2,2f;52709508,2021,7,2500,2100,20,20,2;53539634,41,6,2100,1800,2,20,0;53714009,2021,6,2100,400,80,4,2c;54048462,2021,8,2900,1700,8,10,35;54541900,41,4,1500,1200,1,1,0;54622031,41,6,2200,1800,10,20,0;54702678,61,12,4000,4000,20,1,16",
+"54719828,800021,4,2300,1600,4,10,48;54752875,41,7,2800,2100,1000,10,11c;55171412,61,7,2500,2000,1,2,93008;55615891,61,8,1900,2300,1,1,1843008;55935416,800021,1,500,600,4000,10,48;56413937,41,6,1900,1700,1,1,0;56768355,2021,9,2200,1100,20,10,30;56907389,41,5,1750,1500,2,10,0;58147549,61,6,2200,1800,1,4,a008;58332301,61,8,-2,0,8,1,6008;58528964,41,3,1000,800,10,20,0;58601383,61,10,3500,2800,8000,1,0",
+"58859575,61,6,2000,2100,20,10,0;59036972,41,4,1300,900,200,8,0;59771339,2021,7,2700,1800,1,8,43;59969392,2021,6,2500,1200,10,20,45;60181553,800021,1,1100,1000,1,10,0;60493189,61,8,2600,2300,1,1,3008;60634565,2021,6,2100,1500,80000,20,3c;60800381,2021,5,2300,1300,1,20,430066;61204971,61,6,2400,1500,1,10,3008;62560742,2021,2,300,300,800,8,27;62873545,61,12,5000,5000,2000,10,0;63101919,2021,6,2200,1400,2,20,0",
+"63465535,2021,6,2400,1200,800,1,0;63612442,2021,7,2500,1600,1,1,100d;64463828,61,8,2200,2200,2000,10,0;64599569,61,9,-2,-2,20,20,0;65749035,2021,7,2500,1700,2000,2,2f;65961683,2021,5,-2,-2,10000,4,22;66165755,2021,8,2600,2000,20,20,2;66235877,61,5,2000,1200,2000,8,45;66818682,2021,6,2500,2000,2000,20,0;66889139,41,7,2600,2100,2000,8,0;66976526,2021,8,2800,1700,20,1,11;67030233,2021,10,4000,3000,2000,20,3f",
+"67098114,2021,10,3300,3000,2,20,4b;67904682,2021,8,0,3000,20,20,0;67985943,61,7,2200,1950,80,1,1047;68319538,2021,5,2600,1800,80000,10,0;68597372,800021,4,1900,1500,20,1,58;68745629,61,8,2300,1600,80,4,3008;69031175,2021,7,2500,1500,200,20,33;69069911,800021,4,2100,1300,2000,1,0;69461394,2021,9,2900,2600,20,20,1;69514125,2021,8,2600,2100,4,10,10a;69610924,800021,3,2000,0,2000,2,48;70583986,2021,6,2000,1400,4000,2,2f",
+"70681994,41,3,1200,900,1,8,0;70780151,2021,8,2700,2300,100000,20,45;70902743,2021,8,3000,2000,2000,20,1045;71594310,800001,4,2600,1900,100,1,1047;71616908,61,7,1950,2450,40,1,1047;71628381,61,7,2600,1300,100,1,0;72869010,41,6,2200,1800,8,20,0;72896720,2021,8,3000,2400,2000,20,b;72926163,61,7,2500,1000,1,10,93008;73483491,2021,8,2400,1000,20,8,1002;73580471,2021,7,2400,1800,2000,4,1123;74157028,61,8,2800,2100,20,10,93",
+"74294676,800021,4,2400,2000,2000,4,504e;74416224,800021,3,2100,600,8000,20,0;74506079,61,10,-2,0,80000,10,3e;74703140,41,6,2100,1800,200,8,0;74711057,61,8,2500,2000,1,1,3008;74860293,2021,8,2600,2500,1,1,43;75326861,2021,7,2800,2300,8,20,0;75779210,2021,8,2800,1200,4,10,30;75923050,61,6,1200,500,20,1,0;75991898,2021,5,2000,1100,2000,4,39;76263644,61,10,3000,3000,1,20,0;76372778,800021,4,2100,1600,40,2,3a",
+"76614340,61,6,2500,1300,80,1,1047;76774528,2021,8,2800,2000,2000,1,24;76891401,2021,5,2300,1800,40000,2,0;76913983,2021,6,2300,1000,200,20,33;77506119,2021,5,2200,1800,4000,10,0;78512663,61,9,3000,2500,1,4,93008;78734254,61,4,900,1100,1,2,1f;79229522,61,8,0,0,20,20,0;80032567,2021,7,2100,1800,10000,4,22;80071763,61,5,2000,1200,8,20,6d;80108118,2021,7,2200,1300,1,1,100d;80117527,800021,7,2600,2000,2,20,48",
+"80159717,2021,7,2400,1700,2000,8,29;80516007,41,4,1500,1200,20000,2,0;80727036,41,5,2100,1300,20000,2,0;81003500,61,6,1900,1800,1,20,163008;81197327,61,5,1800,1000,1,2,3008;81330115,800021,3,3000,3000,100,2,48;81566151,61,7,2500,2000,1,4,93008;83121692,61,8,2800,2800,1,8,3008;83810690,2021,5,2100,400,1,1,100d;84013237,800021,4,2500,2000,1,10,107f0048;84243274,61,8,3000,2800,20,10,0;84766279,2021,5,2200,800,100000,8,10",
+"85507811,61,7,2500,2000,1,10,93008;85684223,61,5,800,600,10,20,0;86099788,61,7,2350,2300,1,1,0;86137485,2021,5,2200,1800,8,20,0;86164529,41,6,2250,1900,40000,2,0;86346643,61,10,4500,3000,1,10,9;86676862,61,8,3500,2100,8,4,6008;86805855,61,6,2200,1500,1,20,0;87259077,2021,7,2400,1200,1,10,66;87751584,61,8,2600,1200,20,20,0;88643579,2021,8,2600,2100,2000,20,0;88820235,61,8,2500,2100,1,4,3008",
+"89112729,41,5,1800,1400,20,1,0;89194103,2021,4,2200,1100,4000,10,35;89310929,2021,7,2600,2400,1000,8,37;90140980,61,6,0,3000,4000,10,f;90660762,41,8,3500,2000,2000,4,0;90953320,2021,5,2400,1800,2,20,27;90957527,61,7,2600,1500,10000,20,1019;91998119,61,8,2800,2600,20,10,0;92361635,2021,10,3200,2400,2000,1,24;93157004,2021,10,3200,1900,4,10,30;93353691,2021,7,2400,2100,1,1,0;93379652,61,7,2450,1400,1000,1,1047",
+"93483212,2021,10,4000,3500,4,10,4b;94515289,2021,5,2500,2500,8,2,0;94566432,41,7,2300,2000,2000,10,0;94905343,41,6,2000,1700,8000,1,0;95144193,41,6,1900,1700,800,1,0;95453143,2021,8,3000,2500,2000,20,0;95526884,2021,9,3000,2500,100000,1,0;95952802,41,5,1800,1400,4000,1,0;95992081,800021,3,1800,1600,40,8,0;96029574,2021,8,3000,2600,2000,4,0;97170107,800021,2,1600,1000,2,8,0;97204936,2001,6,2600,800,1,1,0",
+"97489701,2021,12,3500,3000,2000,20,0;97836203,2021,12,4000,4000,20,1,27;98502113,61,8,2900,2400,2,20,6e;98558751,3021,5,1900,0,2,10,27;98927491,61,6,2300,1800,20,4,16;99267150,61,12,5000,5000,2000,20,0;99551425,41,7,2400,2400,20,20,0;99724761,61,6,2400,2100,20,10,0;99916754,61,10,2800,2400,4000,1,2a"
+}
+local extraNoDirect={}
+for _,id in ipairs({
+	1945387,2111707,3642509,5128859,10526791,10920352,11502550,12652643,13108445,13293158,13857930,14017402,14225239,
+	16304628,17032740,21113684,21947653,22061412,22160245,25119460,25366484,27346636,28677304,29343734,31111109,33574806,
+	35809262,35952884,39402797,40101111,40418351,40854197,41436536,41517968,43378048,47737087,48156348,48996569,49352945,
+	49597193,50282757,52031567,55171412,55615891,58147549,58332301,58859575,60493189,61204971,62873545,64599569,67985943,
+	68745629,69461394,71616908,72926163,74711057,76614340,78512663,78734254,79229522,81003500,81197327,81566151,83121692,
+	84243274,85507811,86346643,86676862,88820235,90957527,91998119,93379652,97836203,98502113,98927491,99267150,99724761,
+}) do extraNoDirect[id]=true end
+local extraCatalogCache=nil
+function P.GetExtraCatalog()
+	if extraCatalogCache then return extraCatalogCache end
+	local list={}
+	for _,chunk in ipairs(rawExtraCatalog) do
+		for id,tp,lv,atk,df,rc,at,sc in chunk:gmatch("(%d+),(%x+),(%d+),(-?%d+),(-?%d+),(%x+),(%x+),(%x+)") do
+			list[#list+1]={
+				id=tonumber(id),tp=tonumber(tp,16),lv=tonumber(lv),
+				atk=tonumber(atk),def=tonumber(df),race=tonumber(rc,16),
+				attr=tonumber(at,16),sc=tonumber(sc,16)
+			}
+		end
+	end
+	extraCatalogCache=list
+	return list
+end
+-- 额外卡组非正规特召失败确认（MR2 怪兽区空位、召唤条件限制与公开副本余量；常规失败不洗切额外）。
+function P.ExtraSummonPred(p,pred,pos,st,ignoreCon,zoneCard)
+	st=st or 0
+	if not Duel.IsPlayerCanSpecialSummon(p) then return false end
+	if Duel.GetLocationCountFromEx(p,p,zoneCard)<=0 then return false end
+	if P.Unknown(p,LOCATION_EXTRA)<=0 then return false end
+	local counts=P.Counts(p)
+	for _,m in ipairs(P.GetExtraCatalog()) do
+		if (ignoreCon or st~=0 or not extraNoDirect[m.id]) and pred(m) then
+			if P.Left(counts,m.id)>0 and P.CanSummon(p,m.id,pos or POS_FACEUP,st) then return true end
+		end
+	end
+	return false
+end
+function P.ConfirmExtraSummonPred(p,pred,pos,st,ignoreCon,zoneCard)
+	if P.ExtraSummonPred(p,pred,pos,st,ignoreCon,zoneCard) then P.Show(p,1-p,LOCATION_EXTRA) end
+end
+-- 额外卡组非特召动作失败确认（除外/送墓，如极光之奥罗拉、融合防御、额外之门；常规失败不洗切额外）。
+function P.ConfirmExtraActionPred(p,viewer,act,pred)
+	if P.Unknown(p,LOCATION_EXTRA)<=0 then return end
+	if act=="remove" and not Duel.IsPlayerCanRemove(p) then return end
+	if act=="grave" and not Duel.IsPlayerCanSendtoGrave(p) then return end
+	local counts=P.Counts(p)
+	for _,m in ipairs(P.GetExtraCatalog()) do
+		if pred(m) and P.Left(counts,m.id)>0 then
+			P.Show(p,viewer or (1-p),LOCATION_EXTRA)
 			return
 		end
 	end

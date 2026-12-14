@@ -63,6 +63,8 @@ function c67196946.op(e,tp,eg,ep,ev,re,r,rp)
 			e_reset:SetOperation(c67196946.rstop)
 			Duel.RegisterEffect(e_reset,tp)
 		end
+	else
+		aux.Proof.ConfirmHandActionPred(tp,1-tp,"none",function(m) return (m.tp&TYPE_MONSTER)~=0 and m.lv>=ct+1 end,1)
 	end
 end
 function c67196946.rstcon(e,tp,eg,ep,ev,re,r,rp)

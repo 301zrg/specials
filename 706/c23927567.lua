@@ -20,5 +20,7 @@ function c23927567.operation(e,tp,eg,ep,ev,re,r,rp)
 			Duel.MoveSequence(tc,SEQ_DECKTOP)
 			Duel.ConfirmDecktop(tp,1)
 		end
+	else
+		aux.Proof.ConfirmDeckTopPred(tp,1-tp,function(m) return (m.tp&(TYPE_SPELL+TYPE_FIELD))==(TYPE_SPELL+TYPE_FIELD) end,1)
 	end
 end
