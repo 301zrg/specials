@@ -83,10 +83,48 @@ end
 function c30155789.damop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	local tc=c:GetEquipTarget()
+	if not tc or tc:IsImmuneToEffect(e) then return end
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_SINGLE)
 	e1:SetCode(EFFECT_UPDATE_ATTACK)
 	e1:SetValue(1000)
 	e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 	tc:RegisterEffect(e1)
+	e1:SetLabel(e1:GetFieldID())
+	local e_reset=Effect.CreateEffect(c)
+	e_reset:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+	e_reset:SetCode(EVENT_PHASE+PHASE_END)
+	e_reset:SetReset(RESET_PHASE+PHASE_END)
+	e_reset:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
+	e_reset:SetCountLimit(1)
+	e_reset:SetLabel(e1:GetLabel())
+	e_reset:SetLabelObject(tc)
+	e_reset:SetCondition(c30155789.rstcon)
+	e_reset:SetOperation(c30155789.rstop)
+	Duel.RegisterEffect(e_reset,tp)
+end
+
+function c30155789.rstcon(e,tp,eg,ep,ev,re,r,rp)
+	local tc=e:GetLabelObject()
+	if not tc or not ((tc:IsLocation(LOCATION_MZONE) and tc:IsFaceup())) then return false end
+	return #c30155789.reseteffects(e,tc)>0
+end
+function c30155789.reseteffects(e,tc)
+	local t={}
+	for _,code in ipairs({EFFECT_UPDATE_ATTACK}) do
+		for _,te in ipairs({tc:IsHasEffect(code)}) do
+			if te:GetOwner()==e:GetOwner() and te:GetLabel()==e:GetLabel() then
+				t[#t+1]=te
+			end
+		end
+	end
+	return t
+end
+function c30155789.rstop(e,tp,eg,ep,ev,re,r,rp)
+	local tc=e:GetLabelObject()
+	local t=c30155789.reseteffects(e,tc)
+	if #t==0 then return end
+	for _,te in ipairs(t) do te:Reset() end
+	Duel.HintSelection(Group.FromCards(e:GetHandler()))
+	Duel.Hint(HINT_OPSELECTED,1-tp,1162)
 end

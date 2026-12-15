@@ -126,6 +126,6 @@ function c12181376.rstop(e,tp,eg,ep,ev,re,r,rp)
 	e3:Reset()
 	e2:Reset()
 	e1:Reset()
-	Duel.HintSelection(Group.FromCards(c))
+	Duel.HintSelection(Group.FromCards(e:GetHandler()))
 	Duel.Hint(HINT_OPSELECTED,1-tp,1162)
 end

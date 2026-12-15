@@ -35,7 +35,8 @@ end
 function c33972299.operation(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if c:IsFaceup() and c:IsRelateToEffect(e) then
-		c:RegisterFlagEffect(33972299,RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END,0,1)
+		local fid=c:GetFieldID()
+		local flag=c:RegisterFlagEffect(33972299,RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END,0,1,fid)
 		if not c:IsImmuneToEffect(e) then
 			local e_reset=Effect.CreateEffect(c)
 			e_reset:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
@@ -43,6 +44,8 @@ function c33972299.operation(e,tp,eg,ep,ev,re,r,rp)
 			e_reset:SetReset(RESET_PHASE+PHASE_END)
 			e_reset:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
 			e_reset:SetCountLimit(1)
+			e_reset:SetLabel(fid)
+			e_reset:SetLabelObject(flag)
 			e_reset:SetCondition(c33972299.rstcon)
 			e_reset:SetOperation(c33972299.rstop)
 			Duel.RegisterEffect(e_reset,tp)
@@ -50,13 +53,13 @@ function c33972299.operation(e,tp,eg,ep,ev,re,r,rp)
 	end
 end
 function c33972299.rstcon(e,tp,eg,ep,ev,re,r,rp)
-    local ecur = e:GetLabelObject()
-    local tc = ecur:GetHandler()
-    return tc:GetLocation() == LOCATION_MZONE and tc:GetPosition()&POS_FACEUP ~= 0
+	local c=e:GetHandler()
+	return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() and c:GetFieldID()==e:GetLabel()
+		and c:GetFlagEffectLabel(33972299)==e:GetLabel()
 end
 function c33972299.rstop(e,tp,eg,ep,ev,re,r,rp)
     local c=e:GetHandler()
-	c:ResetFlagEffect(33972299)
+	e:GetLabelObject():Reset()
     Duel.HintSelection(Group.FromCards(c))
     Duel.Hint(HINT_OPSELECTED,1-tp,1162)
 end

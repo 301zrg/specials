@@ -53,7 +53,7 @@ function c53540729.operation(e,tp,eg,ep,ev,re,r,rp)
 			e_reset:SetCountLimit(1)
 			e_reset:SetLabelObject(elast)
 			e_reset:SetCondition(c53540729.rstcon)
-			e_reset:SetOperation(c12299841.rstop)
+			e_reset:SetOperation(c53540729.rstop)
 			Duel.RegisterEffect(e_reset,tp)
 		end
 	end
