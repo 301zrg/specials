@@ -2873,6 +2873,7 @@ local EP=Auxiliary.EP
 -- Card.RegisterEffect: nil/0/-1 are rejection paths on the pinned core.
 -- The registration ID is copied into a label; the live FieldID may change.
 function EP.RegisterCard(tc,te,forced,token,labelBefore)
+	if token~=nil and (type(token)~="number" or token<=0) then return nil end
 	local prelabel=token~=nil and labelBefore
 	-- Do not relabel an already registered member on a rejected registration.
 	if prelabel and te:GetHandler() then return nil end
@@ -2885,7 +2886,8 @@ function EP.RegisterCard(tc,te,forced,token,labelBefore)
 end
 
 local function match(hook,te)
-	return te:GetOwner()==hook:GetOwner() and te:GetLabel()==hook:GetLabel()
+	local lbl=hook:GetLabel()
+	return lbl>0 and te:GetOwner()==hook:GetOwner() and te:GetLabel()==lbl
 end
 
 local function appendCard(out,seen,hook,tc,codes)
@@ -2957,13 +2959,14 @@ end
 
 -- Field-only registration has no success return. Caller supplies valid source
 -- and player; card-bound hooks keep their explicit range and reset masks.
-function EP.RegisterPhase(hook,tp,hostCard)
+function EP.RegisterPhase(hook,tp,hostCard,forced)
 	if hostCard then
-		local id=hostCard:RegisterEffect(hook)
+		local id=hostCard:RegisterEffect(hook,forced)
 		return type(id)=="number" and id>0
 	end
+	if tp~=0 and tp~=1 then return false end
 	Duel.RegisterEffect(hook,tp)
-	return true
+	return hook:GetFieldID()>0
 end
 
 local function phaseSpec(opts,collect)
@@ -2989,7 +2992,7 @@ function EP.ScheduleSingle(source,tp,tc,token,codes,opts)
 	spec.labels=opts.labels or {token}
 	spec.card=tc
 	local hook=EP.NewPhase(source,spec)
-	return EP.RegisterPhase(hook,tp,opts.hostCard)
+	return EP.RegisterPhase(hook,tp,opts.hostCard,opts.forced)
 end
 
 -- Preserve existing group template's hook-before-members registration order.
@@ -2999,13 +3002,14 @@ function EP.BeginGroup(source,tp,codes,opts)
 		return EP.GroupEffects(hook,opts.cards(p),codes)
 	end)
 	local hook=EP.NewPhase(source,spec)
-	Duel.RegisterEffect(hook,tp)
+	if not EP.RegisterPhase(hook,tp) then return nil,nil end
 	local token=hook:GetFieldID()
+	if token<=0 then return nil,nil end
 	hook:SetLabel(token)
 	return hook,token
 end
 
 function EP.FinishGroup(hook,successCount)
-	if successCount==0 then hook:Reset() end
+	if hook and successCount==0 then hook:Reset() end
 end
 end
