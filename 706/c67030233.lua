@@ -54,6 +54,12 @@ end
 function c67030233.mfilter2(c,syncard,c1)
 	return c:IsCode(70902743) and (c:IsTuner(syncard) or c1:IsTuner(syncard))
 end
+function c67030233.descon(e,tp,eg,ep,ev,re,r,rp)
+	return e:GetHandler()==Duel.GetAttacker()
+end
+function c67030233.desfilter(c)
+	return c:IsDefensePos()
+end
 function c67030233.destg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
 	local g=Duel.GetMatchingGroup(c67030233.desfilter,tp,LOCATION_MZONE,LOCATION_MZONE,nil)
@@ -124,20 +130,4 @@ function c67030233.spop(e,tp,eg,ep,ev,re,r,rp)
 		and c:IsLocation(LOCATION_EXTRA) and tc and tc:IsRelateToEffect(e) then
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
-end
-function c67030233.desfilter(c,fid)
-	return c:GetFlagEffectLabel(67030233)==fid
-end
-
-function c67030233.descon(e,tp,eg,ep,ev,re,r,rp)
-	local g = e:GetLabelObject()
-	while g:GetLabel() ~= 0 do
-		g = g:GetLabelObject()
-	end
-	g = g:GetLabelObject()
-	if not g:IsExists(c67030233.desfilter,1,nil,e:GetLabel()) then
-		g:DeleteGroup()
-		e:Reset()
-		return false
-	else return true end
 end

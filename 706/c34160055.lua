@@ -1,7 +1,6 @@
 --???????????
 ---@param c Card
 function c34160055.initial_effect(c)
-	local elast = nil
 	--atkup
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(34160055,0))
@@ -11,8 +10,6 @@ function c34160055.initial_effect(c)
 	e1:SetCode(EVENT_SUMMON_SUCCESS)
 	e1:SetTarget(c34160055.target)
 	e1:SetOperation(c34160055.operation)
-	e1:SetLabelObject(elast)
-	elast=e1
 	c:RegisterEffect(e1)
 end
 function c34160055.target(e,tp,eg,ep,ev,re,r,rp,chk)

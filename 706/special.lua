@@ -2986,6 +2986,7 @@ local function phaseSpec(opts,collect)
 end
 
 function EP.ScheduleSingle(source,tp,tc,token,codes,opts)
+	if type(token)~="number" or token<=0 then return false end
 	local spec=phaseSpec(opts,function(hook)
 		return EP.CardEffects(hook,hook:GetLabelObject(),codes,opts.valid)
 	end)

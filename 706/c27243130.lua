@@ -1,7 +1,6 @@
 --???????????
 ---@param c Card
 function c27243130.initial_effect(c)
-	local elast = nil
 	--Activate
 	local e1=Effect.CreateEffect(c)
 	e1:SetCategory(CATEGORY_ATKCHANGE)
@@ -12,8 +11,6 @@ function c27243130.initial_effect(c)
 	e1:SetCondition(aux.dscon)
 	e1:SetTarget(c27243130.target)
 	e1:SetOperation(c27243130.activate)
-	e1:SetLabelObject(elast)
-	elast=e1
 	c:RegisterEffect(e1)
 end
 function c27243130.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
