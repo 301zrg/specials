@@ -42,7 +42,10 @@ function c80402389.wasfaceup(c)
 		and c==Duel.GetAttackTarget() and re:GetHandler()==Duel.GetAttacker() then
 		return bit.band(c:GetBattlePosition(),POS_FACEUP)~=0
 	end
-	return aux.WasFaceupBeforeLeaving(c)
+	if aux.WasFaceupBeforeLeaving then
+		return aux.WasFaceupBeforeLeaving(c)
+	end
+	return c:IsPreviousPosition(POS_FACEUP)
 end
 function c80402389.check(e,tp,eg,ep,ev,re,r,rp)
 	local tc=eg:GetFirst()
@@ -71,5 +74,7 @@ function c80402389.operation(e,tp,eg,ep,ev,re,r,rp)
 	if g:GetCount()>0 then
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
 		Duel.ConfirmCards(1-tp,g)
+	else
+		aux.Proof.ConfirmDeckSearchPred(tp,1-tp,function(m) return (m.tp&TYPE_MONSTER)~=0 and m.race==RACE_INSECT and m.lv==ev end,1)
 	end
 end
