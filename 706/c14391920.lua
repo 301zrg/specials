@@ -21,8 +21,13 @@ function c14391920.filter(c)
 end
 function c14391920.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then
-		return Duel.IsExistingMatchingCard(c14391920.filter,tp,LOCATION_DECK+LOCATION_GRAVE,LOCATION_GRAVE,1,nil)
-			and not Duel.IsExistingMatchingCard(c14391920.chkfilter,tp,LOCATION_DECK+LOCATION_GRAVE,LOCATION_GRAVE,1,nil)
+		local loc=LOCATION_DECK+LOCATION_GRAVE
+		if not Duel.IsPlayerCanRemove(tp) then return false end
+		if Duel.IsExistingMatchingCard(c14391920.chkfilter,tp,loc,LOCATION_GRAVE,1,nil) then return false end
+		if Duel.IsExistingMatchingCard(c14391920.filter,tp,loc,LOCATION_GRAVE,1,nil) then return true end
+		-- Do not use hidden opponent deck identities to decide activation legality.
+		if Duel.IsExistingMatchingCard(function(c) return c:IsPublic() and c14391920.filter(c) end,tp,0,LOCATION_DECK,1,nil) then return true end
+		return aux.Proof.CanDeckRemovePred(1-tp,function(m) return (m.tp&TYPE_MONSTER)~=0 end,1,tp)
 	end
 	Duel.SetOperationInfo(0,CATEGORY_REMOVE,nil,1,tp,LOCATION_DECK+LOCATION_GRAVE)
 end
