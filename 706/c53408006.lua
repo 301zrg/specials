@@ -39,45 +39,11 @@ function c53408006.operation(e,tp,eg,ep,ev,re,r,rp)
 	e1:SetCode(EFFECT_UPDATE_ATTACK)
 	e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 	e1:SetValue(1000)
-	a:RegisterEffect(e1)
-	e1:SetLabel(e1:GetFieldID())
+	local token=aux.EP.RegisterCard(a,e1,false)
 	local e2=e1:Clone()
 	e2:SetCode(EFFECT_UPDATE_DEFENSE)
-	a:RegisterEffect(e2)
-	local e_reset=Effect.CreateEffect(e:GetHandler())
-	e_reset:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-	e_reset:SetCode(EVENT_PHASE+PHASE_END)
-	e_reset:SetReset(RESET_PHASE+PHASE_END)
-	e_reset:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
-	e_reset:SetCountLimit(1)
-	e_reset:SetLabel(e1:GetLabel())
-	e_reset:SetLabelObject(a)
-	e_reset:SetCondition(c53408006.rstcon)
-	e_reset:SetOperation(c53408006.rstop)
-	Duel.RegisterEffect(e_reset,tp)
-end
-
-function c53408006.rstcon(e,tp,eg,ep,ev,re,r,rp)
-	local tc=e:GetLabelObject()
-	if not tc or not ((tc:IsLocation(LOCATION_MZONE) and tc:IsFaceup())) then return false end
-	return #c53408006.reseteffects(e,tc)>0
-end
-function c53408006.reseteffects(e,tc)
-	local t={}
-	for _,code in ipairs({EFFECT_UPDATE_ATTACK,EFFECT_UPDATE_DEFENSE}) do
-		for _,te in ipairs({tc:IsHasEffect(code)}) do
-			if te:GetOwner()==e:GetOwner() and te:GetLabel()==e:GetLabel() then
-				t[#t+1]=te
-			end
-		end
+	if token then aux.EP.RegisterCard(a,e2,false,token) else a:RegisterEffect(e2) end
+	if token then
+		aux.EP.ScheduleSingle(e:GetHandler(),tp,a,token,{EFFECT_UPDATE_ATTACK,EFFECT_UPDATE_DEFENSE},{reset=RESET_PHASE+PHASE_END, description=0, valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end})
 	end
-	return t
-end
-function c53408006.rstop(e,tp,eg,ep,ev,re,r,rp)
-	local tc=e:GetLabelObject()
-	local t=c53408006.reseteffects(e,tc)
-	if #t==0 then return end
-	for _,te in ipairs(t) do te:Reset() end
-	Duel.HintSelection(Group.FromCards(e:GetHandler()))
-	Duel.Hint(HINT_OPSELECTED,1-tp,1162)
 end

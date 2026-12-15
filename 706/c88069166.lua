@@ -67,7 +67,6 @@ function c88069166.ctarget(e,tp,eg,ep,ev,re,r,rp)
 	local tc=e:GetHandler():GetFirstCardTarget()
 	if tc then
 		e:GetHandler():CancelCardTarget(tc)
-		Duel.HintSelection(Group.FromCards(e:GetHandler()))
-		Duel.Hint(HINT_OPSELECTED,1-tp,1162)
+		aux.EP.Hint(e,tp)
 	end
 end

@@ -45,7 +45,6 @@ function c41098335.retcon(e,tp,eg,ep,ev,re,r,rp)
 end
 function c41098335.retop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	for _,te in ipairs(c41098335.boosts(c)) do te:Reset() end
-	Duel.HintSelection(Group.FromCards(c))
-	Duel.Hint(HINT_OPSELECTED,1-tp,1162)
+	aux.EP.ResetEffects(c41098335.boosts(c))
+	aux.EP.Hint(e,tp)
 end

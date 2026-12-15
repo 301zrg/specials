@@ -49,56 +49,29 @@ function c56535497.operation(e,tp,eg,ep,ev,re,r,rp)
 	if not tc1 then return end
 	local tc2=(g-tc1):GetFirst()
 	local atk=math.ceil(tc1:GetAttack()/2)
-	local fid=c56535497.epregister(e,tp)
+	local hook,fid=aux.EP.BeginGroup(e:GetHandler(),tp,{EFFECT_SET_ATTACK_FINAL,EFFECT_UPDATE_ATTACK},{
+		reset=RESET_PHASE+PHASE_END, description=0,
+		cards=function(p) return Duel.GetMatchingGroup(Card.IsFaceup,p,LOCATION_MZONE,LOCATION_MZONE,nil) end
+	})
+	if not fid then return end
+	local success=0
+	local function apply(tc,te)
+		local token=aux.EP.RegisterCard(tc,te,false,fid,true)
+		if token then success=success+1 end
+		return token~=nil
+	end
 	local e1=Effect.CreateEffect(e:GetHandler())
 	e1:SetType(EFFECT_TYPE_SINGLE)
 	e1:SetCode(EFFECT_SET_ATTACK_FINAL)
 	e1:SetValue(atk)
 	e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
-	e1:SetLabel(fid)
-	if tc1:RegisterEffect(e1) and tc2 and tc2:IsFaceup() then
+	if apply(tc1,e1) and tc2 and tc2:IsFaceup() then
 		local e2=Effect.CreateEffect(e:GetHandler())
 		e2:SetType(EFFECT_TYPE_SINGLE)
 		e2:SetCode(EFFECT_UPDATE_ATTACK)
 		e2:SetValue(atk)
 		e2:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
-		e2:SetLabel(fid)
-		tc2:RegisterEffect(e2)
+		apply(tc2,e2)
 	end
-end
-
-function c56535497.epregister(e,tp)
-	local re=Effect.CreateEffect(e:GetHandler())
-	re:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-	re:SetCode(EVENT_PHASE+PHASE_END)
-	re:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
-	re:SetReset(RESET_PHASE+PHASE_END)
-	re:SetCountLimit(1)
-	re:SetCondition(c56535497.epcon)
-	re:SetOperation(c56535497.epop)
-	Duel.RegisterEffect(re,tp)
-	re:SetLabel(re:GetFieldID())
-	return re:GetLabel()
-end
-function c56535497.epeffects(e,tp)
-	local t={}
-	local g=Duel.GetMatchingGroup(Card.IsFaceup,tp,LOCATION_MZONE,LOCATION_MZONE,nil)
-	for tc in aux.Next(g) do
-		for _,code in ipairs({EFFECT_SET_ATTACK_FINAL,EFFECT_UPDATE_ATTACK}) do
-			for _,te in ipairs({tc:IsHasEffect(code)}) do
-				if te:GetOwner()==e:GetOwner() and te:GetLabel()==e:GetLabel() then t[#t+1]=te end
-			end
-		end
-	end
-	return t
-end
-function c56535497.epcon(e,tp,eg,ep,ev,re,r,rp)
-	return #c56535497.epeffects(e,tp)>0
-end
-function c56535497.epop(e,tp,eg,ep,ev,re,r,rp)
-	local t=c56535497.epeffects(e,tp)
-	if #t==0 then return end
-	for _,te in ipairs(t) do te:Reset() end
-	Duel.HintSelection(Group.FromCards(e:GetHandler()))
-	Duel.Hint(HINT_OPSELECTED,1-tp,1162)
+	aux.EP.FinishGroup(hook,success)
 end

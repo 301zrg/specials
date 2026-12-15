@@ -51,16 +51,13 @@ end
 function c43530283.epregister(e,tp)
 	local c=e:GetHandler()
 	local ct=Duel.GetTurnPlayer()==tp and 2 or 1
-	local re=Effect.CreateEffect(c)
-	re:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-	re:SetCode(EVENT_PHASE+PHASE_END)
-	re:SetRange(LOCATION_MZONE)
-	re:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_DISABLE+RESET_PHASE+PHASE_END+RESET_SELF_TURN,ct)
-	re:SetCountLimit(1)
-	re:SetLabel(Duel.GetTurnCount()+(ct==2 and 2 or 1))
-	re:SetCondition(c43530283.epcon)
-	re:SetOperation(c43530283.epop)
-	c:RegisterEffect(re)
+	local hook=aux.EP.NewPhase(c,{
+		reset=RESET_EVENT+RESETS_STANDARD+RESET_DISABLE+RESET_PHASE+PHASE_END+RESET_SELF_TURN,
+		count=ct, description=0, property=0, range=LOCATION_MZONE,
+		labels={Duel.GetTurnCount()+(ct==2 and 2 or 1)},
+		condition=c43530283.epcon, operation=c43530283.epop
+	})
+	aux.EP.RegisterPhase(hook,tp,c)
 end
 function c43530283.epcon(e,tp,eg,ep,ev,re,r,rp)
 	return Duel.GetTurnPlayer()==tp and Duel.GetTurnCount()>=e:GetLabel() and e:GetHandler():GetFlagEffect(43530283)>0
@@ -68,6 +65,5 @@ end
 function c43530283.epop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	c:ResetFlagEffect(43530283)
-	Duel.HintSelection(Group.FromCards(c))
-	Duel.Hint(HINT_OPSELECTED,1-tp,1162)
+	aux.EP.Hint(e,tp)
 end

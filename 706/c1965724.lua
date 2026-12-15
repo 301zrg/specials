@@ -58,6 +58,5 @@ end
 function c1965724.epop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	c:ResetFlagEffect(1965724)
-	Duel.HintSelection(Group.FromCards(c))
-	Duel.Hint(HINT_OPSELECTED,1-tp,1162)
+	aux.EP.Hint(e,tp)
 end

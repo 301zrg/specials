@@ -26,24 +26,18 @@ function c34002992.activate(e,tp,eg,ep,ev,re,r,rp)
 end
 
 function c34002992.epregister(e,tp,e1,ct)
-	local re=Effect.CreateEffect(e:GetHandler())
-	re:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-	re:SetCode(EVENT_PHASE+PHASE_END)
-	re:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
-	re:SetReset(RESET_PHASE+PHASE_END,ct)
-	re:SetCountLimit(1)
-	re:SetLabel(Duel.GetTurnCount()+ct-1)
-	re:SetLabelObject(e1)
-	re:SetCondition(c34002992.epcon)
-	re:SetOperation(c34002992.epop)
-	Duel.RegisterEffect(re,tp)
+	-- These field-only effects and this hook have identical phase expiry;
+	-- no independent removal path. Keep the handles within this invocation.
+	local hook=aux.EP.NewPhase(e:GetHandler(),{
+		reset=RESET_PHASE+PHASE_END, description=0, count=ct, labels={Duel.GetTurnCount()+ct-1},
+		condition=c34002992.epcon,
+		operation=function(h,p)
+			aux.EP.ResetEffects({e1})
+			aux.EP.Hint(h,p)
+		end
+	})
+	aux.EP.RegisterPhase(hook,tp)
 end
 function c34002992.epcon(e,tp,eg,ep,ev,re,r,rp)
 	return Duel.GetTurnCount()>=e:GetLabel()
-end
-function c34002992.epop(e,tp,eg,ep,ev,re,r,rp)
-	local te=e:GetLabelObject()
-	te:Reset()
-	Duel.HintSelection(Group.FromCards(e:GetHandler()))
-	Duel.Hint(HINT_OPSELECTED,1-tp,1162)
 end

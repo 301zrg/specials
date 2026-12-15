@@ -2995,6 +2995,17 @@ function EP.ScheduleSingle(source,tp,tc,token,codes,opts)
 	return EP.RegisterPhase(hook,tp,opts.hostCard,opts.forced)
 end
 
+-- For older templates whose members were registered before the phase hook.
+-- The supplied token is the first positive member-registration ID.
+function EP.ScheduleGroup(source,tp,token,codes,opts)
+	if type(token)~="number" or token<=0 then return false end
+	local spec=phaseSpec(opts,function(hook,p)
+		return EP.GroupEffects(hook,opts.cards(p),codes)
+	end)
+	spec.labels=opts.labels or {token}
+	return EP.RegisterPhase(EP.NewPhase(source,spec),tp)
+end
+
 -- Preserve existing group template's hook-before-members registration order.
 -- Return the hook only for the immediate operation; never retain it.
 function EP.BeginGroup(source,tp,codes,opts)

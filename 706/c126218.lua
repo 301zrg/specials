@@ -19,12 +19,10 @@ function c126218.target(e,tp,eg,ep,ev,re,r,rp,chk)
 end
 function c126218.activate(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.GetMatchingGroup(Card.IsFaceup,tp,0,LOCATION_MZONE,nil)
-	local fid=e:GetHandler():GetFieldID()
 	if g:GetCount()>0 then
 		local d=Duel.TossDice(tp,1)*100
 		local sc=g:GetFirst()
-		local elast = nil
-		local count = 0
+		local token=nil
 		while sc do
 			if not sc:IsImmuneToEffect(e) then
 				local e1=Effect.CreateEffect(e:GetHandler())
@@ -32,73 +30,18 @@ function c126218.activate(e,tp,eg,ep,ev,re,r,rp)
 				e1:SetCode(EFFECT_UPDATE_ATTACK)
 				e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 				e1:SetValue(-d)
-				e1:SetLabelObject(elast or g)
-				elast = e1
-				e1:SetLabel(count)
-				count = count + 1
-				sc:RegisterEffect(e1)
+				token=aux.EP.RegisterCard(sc,e1,false,token,true) or token
 				local e2=e1:Clone()
 				e2:SetCode(EFFECT_UPDATE_DEFENSE)
-				e2:SetLabelObject(elast)
-				elast = e2
-				count = count + 1
-				e2:SetLabel(count)
-				sc:RegisterEffect(e2)
-				sc:RegisterFlagEffect(126218,RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END,0,1,fid)
+				token=aux.EP.RegisterCard(sc,e2,false,token,true) or token
 			end
 			sc=g:GetNext()
 		end
-		if elast ~= nil then
-			g:KeepAlive()
-			local e_reset=Effect.CreateEffect(e:GetHandler())
-			e_reset:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-			e_reset:SetCode(EVENT_PHASE+PHASE_END)
-			e_reset:SetReset(RESET_PHASE+PHASE_END)
-			e_reset:SetCountLimit(1)
-			e_reset:SetLabel(fid)
-			e_reset:SetLabelObject(elast)
-			e_reset:SetCondition(c126218.descon)
-			e_reset:SetOperation(c126218.rstop)
-			Duel.RegisterEffect(e_reset,tp)
+		if token then
+			aux.EP.ScheduleGroup(e:GetHandler(),tp,token,{EFFECT_UPDATE_DEFENSE,EFFECT_UPDATE_ATTACK},{
+				reset=RESET_PHASE+PHASE_END, property=0, description=0,
+				cards=function(p) return Duel.GetMatchingGroup(Card.IsFaceup,p,LOCATION_MZONE,LOCATION_MZONE,nil) end
+			})
 		end
-	end
-end
-
-function c126218.desfilter(c,fid)
-	return c:GetFlagEffectLabel(126218)==fid
-end
-
-function c126218.descon(e,tp,eg,ep,ev,re,r,rp)
-	local g = e:GetLabelObject()
-	while g:GetLabel() ~= 0 do
-		g = g:GetLabelObject()
-	end
-	g = g:GetLabelObject()
-	if not g:IsExists(c126218.desfilter,1,nil,e:GetLabel()) then
-		g:DeleteGroup()
-		e:Reset()
-		return false
-	else return true end
-end
-
-function c126218.rstop(e,tp,eg,ep,ev,re,r,rp)
-	local sg = e:GetLabelObject()
-	while sg:GetLabel() ~= 0 do
-		sg = sg:GetLabelObject()
-	end
-	sg = sg:GetLabelObject()
-	local dg=sg:Filter(c126218.desfilter,nil,e:GetLabel())
-	sg:DeleteGroup()
-	if dg:GetCount()>0 then
-		local ecur = e:GetLabelObject()
-		local elast = nil
-		while ecur:GetLabel() ~= 0 do
-			elast = ecur
-			ecur = ecur:GetLabelObject()
-			elast:Reset()
-		end
-		ecur:Reset()
-		Duel.HintSelection(Group.FromCards(e:GetHandler()))
-		Duel.Hint(HINT_OPSELECTED,1-tp,1162)
 	end
 end

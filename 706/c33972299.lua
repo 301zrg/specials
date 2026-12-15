@@ -38,17 +38,12 @@ function c33972299.operation(e,tp,eg,ep,ev,re,r,rp)
 		local fid=c:GetFieldID()
 		local flag=c:RegisterFlagEffect(33972299,RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END,0,1,fid)
 		if not c:IsImmuneToEffect(e) then
-			local e_reset=Effect.CreateEffect(c)
-			e_reset:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-			e_reset:SetCode(EVENT_PHASE+PHASE_END)
-			e_reset:SetReset(RESET_PHASE+PHASE_END)
-			e_reset:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
-			e_reset:SetCountLimit(1)
-			e_reset:SetLabel(fid)
-			e_reset:SetLabelObject(flag)
-			e_reset:SetCondition(c33972299.rstcon)
-			e_reset:SetOperation(c33972299.rstop)
-			Duel.RegisterEffect(e_reset,tp)
+			local hook=aux.EP.NewPhase(c,{
+				reset=RESET_PHASE+PHASE_END, description=0, labels={fid},
+				condition=c33972299.rstcon, operation=c33972299.rstop
+			})
+			hook:SetLabelObject(flag)
+			aux.EP.RegisterPhase(hook,tp)
 		end
 	end
 end
@@ -60,6 +55,5 @@ end
 function c33972299.rstop(e,tp,eg,ep,ev,re,r,rp)
     local c=e:GetHandler()
 	e:GetLabelObject():Reset()
-    Duel.HintSelection(Group.FromCards(c))
-    Duel.Hint(HINT_OPSELECTED,1-tp,1162)
+    aux.EP.Hint(e,tp)
 end

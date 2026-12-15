@@ -14,10 +14,7 @@ function c2833249.target(e,tp,eg,ep,ev,re,r,rp,chk)
 end
 function c2833249.operation(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.GetMatchingGroup(Card.IsFaceup,tp,LOCATION_MZONE,0,nil)
-	-- 新增变量声明
-	local fid=e:GetHandler():GetFieldID()
-	local elast = nil
-	local count = 0
+	local token=nil
 	local tc=g:GetFirst()
 	while tc do
 		if not tc:IsImmuneToEffect(e) then
@@ -26,68 +23,14 @@ function c2833249.operation(e,tp,eg,ep,ev,re,r,rp)
 			e1:SetCode(EFFECT_CHANGE_RACE)
 			e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 			e1:SetValue(RACE_DRAGON)
-			-- RegisterEffect前插入
-			e1:SetLabelObject(elast or g)
-			elast = e1
-			e1:SetLabel(count)
-			count = count + 1
-			tc:RegisterEffect(e1)
-			-- 最后一个RegisterEffect后插入FlagEffect
-			tc:RegisterFlagEffect(2833249,RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END,0,1,fid)
+			token=aux.EP.RegisterCard(tc,e1,false,token,true) or token
 		end
 		tc=g:GetNext()
 	end
-	-- while循环后插入e_reset相关代码
-	if elast ~= nil then
-		g:KeepAlive()
-		local e_reset=Effect.CreateEffect(e:GetHandler())
-		e_reset:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-		e_reset:SetCode(EVENT_PHASE+PHASE_END)
-		e_reset:SetReset(RESET_PHASE+PHASE_END)
-		e_reset:SetCountLimit(1)
-		e_reset:SetLabel(fid)
-		e_reset:SetLabelObject(elast)
-		e_reset:SetCondition(c2833249.descon)
-		e_reset:SetOperation(c2833249.rstop)
-		Duel.RegisterEffect(e_reset,tp)
-	end
-end
-
-function c2833249.desfilter(c,fid)
-	return c:GetFlagEffectLabel(2833249)==fid
-end
-
-function c2833249.descon(e,tp,eg,ep,ev,re,r,rp)
-	local g = e:GetLabelObject()
-	while g:GetLabel() ~= 0 do
-		g = g:GetLabelObject()
-	end
-	g = g:GetLabelObject()
-	if not g:IsExists(c2833249.desfilter,1,nil,e:GetLabel()) then
-		g:DeleteGroup()
-		e:Reset()
-		return false
-	else return true end
-end
-
-function c2833249.rstop(e,tp,eg,ep,ev,re,r,rp)
-	local sg = e:GetLabelObject()
-	while sg:GetLabel() ~= 0 do
-		sg = sg:GetLabelObject()
-	end
-	sg = sg:GetLabelObject()
-	local dg=sg:Filter(c2833249.desfilter,nil,e:GetLabel())
-	sg:DeleteGroup()
-	if dg:GetCount()>0 then
-		local ecur = e:GetLabelObject()
-		local elast = nil
-		while ecur:GetLabel() ~= 0 do
-			elast = ecur
-			ecur = ecur:GetLabelObject()
-			elast:Reset()
-		end
-		ecur:Reset()
-		Duel.HintSelection(Group.FromCards(e:GetHandler()))
-		Duel.Hint(HINT_OPSELECTED,1-tp,1162)
+	if token then
+		aux.EP.ScheduleGroup(e:GetHandler(),tp,token,{EFFECT_CHANGE_RACE},{
+			reset=RESET_PHASE+PHASE_END, property=0, description=0,
+			cards=function(p) return Duel.GetMatchingGroup(Card.IsFaceup,p,LOCATION_MZONE,LOCATION_MZONE,nil) end
+		})
 	end
 end
