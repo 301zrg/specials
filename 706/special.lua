@@ -2863,3 +2863,147 @@ function P.ConfirmExtraActionPred(p,viewer,act,pred)
 	end
 end
 end
+
+-- 1103 End Phase helpers. No global listeners or per-duel persistent state.
+-- Only use these helpers for freshly created effects whose label is free.
+Auxiliary.EP=Auxiliary.EP or {}
+do
+local EP=Auxiliary.EP
+
+-- Card.RegisterEffect: nil/0/-1 are rejection paths on the pinned core.
+-- The registration ID is copied into a label; the live FieldID may change.
+function EP.RegisterCard(tc,te,forced,token,labelBefore)
+	local prelabel=token~=nil and labelBefore
+	if prelabel then te:SetLabel(token) end
+	local id=tc:RegisterEffect(te,forced)
+	if type(id)~="number" or id<=0 then return nil end
+	if token==nil then token=id end
+	if not prelabel then te:SetLabel(token) end
+	return token
+end
+
+local function match(hook,te)
+	return te:GetOwner()==hook:GetOwner() and te:GetLabel()==hook:GetLabel()
+end
+
+local function appendCard(out,seen,hook,tc,codes)
+	for _,code in ipairs(codes) do
+		for _,te in ipairs({tc:IsHasEffect(code)}) do
+			if not seen[te] and te:GetHandler()==tc and match(hook,te) then
+				seen[te]=true
+				out[#out+1]=te
+			end
+		end
+	end
+end
+
+function EP.CardEffects(hook,tc,codes,valid)
+	local out={}
+	if tc and (not valid or valid(tc)) then appendCard(out,{},hook,tc,codes) end
+	return out
+end
+
+function EP.GroupEffects(hook,cards,codes)
+	local out,seen={},{}
+	for tc in aux.Next(cards) do appendCard(out,seen,hook,tc,codes) end
+	return out
+end
+
+-- Only for player-target auras, not EVENT_TO_HAND or other listeners.
+function EP.PlayerEffects(hook,players,codes)
+	local out,seen={},{}
+	for _,p in ipairs(players) do
+		for _,code in ipairs(codes) do
+			for _,te in ipairs({Duel.IsPlayerAffectedByEffect(p,code)}) do
+				if not seen[te] and match(hook,te) then
+					seen[te]=true
+					out[#out+1]=te
+				end
+			end
+		end
+	end
+	return out
+end
+
+-- For independent, freshly enumerated effects only. Do not retain this array
+-- across events, or pass effects which can destroy another member on Reset.
+function EP.ResetEffects(effects)
+	for _,te in ipairs(effects) do te:Reset() end
+	return #effects
+end
+
+function EP.Hint(hook,tp,description)
+	Duel.HintSelection(Group.FromCards(hook:GetHandler()))
+	Duel.Hint(HINT_OPSELECTED,1-tp,description or 1162)
+end
+
+function EP.NewPhase(source,spec)
+	local hook=Effect.CreateEffect(source)
+	hook:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+	hook:SetCode(EVENT_PHASE+PHASE_END)
+	hook:SetProperty(spec.property or EFFECT_FLAG_CANNOT_DISABLE)
+	hook:SetReset(spec.reset,spec.count or 1)
+	hook:SetCountLimit(spec.countLimit or 1)
+	hook:SetDescription(spec.description or 1162)
+	if spec.range then hook:SetRange(spec.range) end
+	if spec.labels then hook:SetLabel(table.unpack(spec.labels)) end
+	if spec.card then hook:SetLabelObject(spec.card) end
+	if spec.condition then hook:SetCondition(spec.condition) end
+	hook:SetOperation(spec.operation)
+	return hook
+end
+
+-- Field-only registration has no success return. Caller supplies valid source
+-- and player; card-bound hooks keep their explicit range and reset masks.
+function EP.RegisterPhase(hook,tp,hostCard)
+	if hostCard then
+		local id=hostCard:RegisterEffect(hook)
+		return type(id)=="number" and id>0
+	end
+	Duel.RegisterEffect(hook,tp)
+	return true
+end
+
+local function phaseSpec(opts,collect)
+	return {
+		reset=opts.reset, count=opts.count, description=opts.description,
+		property=opts.property, countLimit=opts.countLimit, range=opts.range,
+		condition=function(hook,tp,eg,ep,ev,re,r,rp)
+			if opts.due and not opts.due(hook,tp,eg,ep,ev,re,r,rp) then return false end
+			return #collect(hook,tp)>0
+		end,
+		operation=function(hook,tp)
+			if EP.ResetEffects(collect(hook,tp))>0 then
+				EP.Hint(hook,tp,opts.hintDescription)
+			end
+		end
+	}
+end
+
+function EP.ScheduleSingle(source,tp,tc,token,codes,opts)
+	local spec=phaseSpec(opts,function(hook)
+		return EP.CardEffects(hook,hook:GetLabelObject(),codes,opts.valid)
+	end)
+	spec.labels=opts.labels or {token}
+	spec.card=tc
+	local hook=EP.NewPhase(source,spec)
+	return EP.RegisterPhase(hook,tp,opts.hostCard)
+end
+
+-- Preserve existing group template's hook-before-members registration order.
+-- Return the hook only for the immediate operation; never retain it.
+function EP.BeginGroup(source,tp,codes,opts)
+	local spec=phaseSpec(opts,function(hook,p)
+		return EP.GroupEffects(hook,opts.cards(p),codes)
+	end)
+	local hook=EP.NewPhase(source,spec)
+	Duel.RegisterEffect(hook,tp)
+	local token=hook:GetFieldID()
+	hook:SetLabel(token)
+	return hook,token
+end
+
+function EP.FinishGroup(hook,successCount)
+	if successCount==0 then hook:Reset() end
+end
+end
