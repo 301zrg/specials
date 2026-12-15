@@ -23,6 +23,15 @@ function c1965724.initial_effect(c)
 	e3:SetCondition(c1965724.atkcon)
 	e3:SetValue(3000)
 	c:RegisterEffect(e3)
+	local e4=Effect.CreateEffect(c)
+	e4:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+	e4:SetCode(EVENT_PHASE+PHASE_END)
+	e4:SetRange(LOCATION_SZONE)
+	e4:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
+	e4:SetCountLimit(1)
+	e4:SetCondition(c1965724.atkcon)
+	e4:SetOperation(c1965724.epop)
+	c:RegisterEffect(e4)
 end
 function c1965724.cfilter(c,tp)
 	return c:IsPreviousLocation(LOCATION_MZONE)
@@ -44,4 +53,11 @@ function c1965724.atkcon(e)
 end
 function c1965724.atktg(e,c)
 	return c:IsFaceup() and c:IsCode(27288416)
+end
+
+function c1965724.epop(e,tp,eg,ep,ev,re,r,rp)
+	local c=e:GetHandler()
+	c:ResetFlagEffect(1965724)
+	Duel.HintSelection(Group.FromCards(c))
+	Duel.Hint(HINT_OPSELECTED,1-tp,1162)
 end
