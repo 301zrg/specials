@@ -25,10 +25,9 @@ function c26864586.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	local tc1=g1:GetFirst()
 	e:SetLabelObject(tc1)
 	Duel.Hint(HINT_SELECTMSG,tp,aux.Stringid(26864586,0))
-	local g2=Duel.SelectTarget(tp,c26864586.filter2,tp,LOCATION_MZONE,0,1,1,tc1,tc1:GetRace(),tc1:GetAttribute(),tc1:GetLevel())
+	Duel.SelectTarget(tp,c26864586.filter2,tp,LOCATION_MZONE,0,1,1,tc1,tc1:GetRace(),tc1:GetAttribute(),tc1:GetLevel())
 end
 function c26864586.activate(e,tp,eg,ep,ev,re,r,rp)
-	local elast = nil
 	local g=Duel.GetChainInfo(0,CHAININFO_TARGET_CARDS)
 	local tc1=e:GetLabelObject()
 	local tc2=g:GetFirst()
@@ -41,38 +40,12 @@ function c26864586.activate(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetCode(EFFECT_CHANGE_LEVEL)
 		e1:SetValue(lv)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
-		e1:SetLabelObject(elast)
-		elast=e1
-		tc2:RegisterEffect(e1)
-		if not tc2:IsImmuneToEffect(e) then
-			local e_reset=Effect.CreateEffect(e:GetHandler())
-			e_reset:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-			e_reset:SetCode(EVENT_PHASE+PHASE_END)
-			e_reset:SetReset(RESET_PHASE+PHASE_END)
-			e_reset:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
-			e_reset:SetCountLimit(1)
-			e_reset:SetLabelObject(elast)
-			e_reset:SetCondition(c26864586.rstcon)
-			e_reset:SetOperation(c26864586.rstop)
-			Duel.RegisterEffect(e_reset,tp)
+		local token=aux.EP.RegisterCard(tc2,e1,false)
+		if token and not tc2:IsImmuneToEffect(e) then
+			aux.EP.ScheduleSingle(e:GetHandler(),tp,tc2,token,{EFFECT_CHANGE_LEVEL},{
+				reset=RESET_PHASE+PHASE_END, description=0,
+				valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end
+			})
 		end
 	end
-end
-function c26864586.rstcon(e,tp,eg,ep,ev,re,r,rp)
-    local ecur = e:GetLabelObject()
-    local tc = ecur:GetHandler()
-    return tc:GetLocation() == LOCATION_MZONE and tc:GetPosition()&POS_FACEUP ~= 0
-end
-function c26864586.rstop(e,tp,eg,ep,ev,re,r,rp)
-    local c=e:GetHandler()
-	local ecur = e:GetLabelObject()
-	local tc = ecur:GetHandler()
-	local elast = nil
-	while ecur do
-		elast = ecur
-		ecur = ecur:GetLabelObject()
-		elast:Reset()
-	end
-    Duel.HintSelection(Group.FromCards(c))
-    Duel.Hint(HINT_OPSELECTED,1-tp,1162)
 end

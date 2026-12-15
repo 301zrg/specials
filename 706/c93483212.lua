@@ -1,7 +1,6 @@
 --??????????????
 ---@param c Card
 function c93483212.initial_effect(c)
-	local elast = nil
 	--synchro summon
 	aux.AddSynchroProcedure(c,c93483212.tfilter,aux.NonTuner(nil),2)
 	c:EnableReviveLimit()
@@ -12,8 +11,6 @@ function c93483212.initial_effect(c)
 	e1:SetRange(LOCATION_MZONE)
 	e1:SetCountLimit(1)
 	e1:SetOperation(c93483212.imop)
-	e1:SetLabelObject(elast)
-	elast=e1
 	c:RegisterEffect(e1)
 	--special summon
 	local e2=Effect.CreateEffect(c)
@@ -21,8 +18,6 @@ function c93483212.initial_effect(c)
 	e2:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
 	e2:SetCode(EVENT_TO_GRAVE)
 	e2:SetOperation(c93483212.regop)
-	e2:SetLabelObject(elast)
-	elast=e2
 	c:RegisterEffect(e2)
 	local e3=Effect.CreateEffect(c)
 	e3:SetDescription(aux.Stringid(93483212,1))
@@ -35,8 +30,6 @@ function c93483212.initial_effect(c)
 	e3:SetCost(c93483212.spcost)
 	e3:SetTarget(c93483212.sptg)
 	e3:SetOperation(c93483212.spop)
-	e3:SetLabelObject(elast)
-	elast=e3
 	c:RegisterEffect(e3)
 	--damage
 	local e4=Effect.CreateEffect(c)
@@ -48,15 +41,12 @@ function c93483212.initial_effect(c)
 	e4:SetCondition(c93483212.drcon)
 	e4:SetTarget(c93483212.drtg)
 	e4:SetOperation(c93483212.drop)
-	e4:SetLabelObject(elast)
-	elast=e4
 	c:RegisterEffect(e4)
 end
 function c93483212.tfilter(c)
 	return c:IsSetCard(0x3042) or c:IsHasEffect(61777313)
 end
 function c93483212.imop(e,tp,eg,ep,ev,re,r,rp)
-	local elast = nil
 	local c=e:GetHandler()
 	if c:IsFaceup() and c:IsRelateToEffect(e) then
 		local e1=Effect.CreateEffect(c)
@@ -66,20 +56,34 @@ function c93483212.imop(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetCode(EFFECT_IMMUNE_EFFECT)
 		e1:SetValue(c93483212.imfilter)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
-		e1:SetLabelObject(elast)
-		elast=e1
-		c:RegisterEffect(e1)
-		if not c:IsImmuneToEffect(e) then
-			local e_reset=Effect.CreateEffect(e:GetHandler())
-			e_reset:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-			e_reset:SetCode(EVENT_PHASE+PHASE_END)
-			e_reset:SetReset(RESET_PHASE+PHASE_END)
-			e_reset:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
-			e_reset:SetCountLimit(1)
-			e_reset:SetLabelObject(elast)
-			e_reset:SetCondition(c93483212.rstcon)
-			e_reset:SetOperation(c93483212.rstop)
-			Duel.RegisterEffect(e_reset,tp)
+		local token=aux.EP.RegisterCard(c,e1,false)
+		if token and not c:IsImmuneToEffect(e) then
+			-- Same owner, handler and reset mask as the single-range immunity.
+			-- The marker remains discoverable when another immunity hides e1.
+			local markerCode=EFFECT_FLAG_EFFECT+93483213
+			local marker=Effect.CreateEffect(c)
+			marker:SetType(EFFECT_TYPE_SINGLE)
+			marker:SetCode(markerCode)
+			marker:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
+			marker:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
+			if not aux.EP.RegisterCard(c,marker,true,token,true) then return end
+			local function collect(h)
+				return aux.EP.CardEffects(h,h:GetLabelObject(),{markerCode},
+					function(tc) return tc:IsLocation(LOCATION_MZONE) and tc:IsFaceup() end)
+			end
+			local hook=aux.EP.NewPhase(c,{
+				reset=RESET_PHASE+PHASE_END, description=0, labels={token}, card=c,
+				condition=function(h) return #collect(h)>0 end,
+				operation=function(h,p)
+					local ms=collect(h)
+					if #ms>0 then
+						e1:Reset()
+						aux.EP.ResetEffects(ms)
+						aux.EP.Hint(h,p)
+					end
+				end
+			})
+			aux.EP.RegisterPhase(hook,tp)
 		end
 	end
 end
@@ -129,23 +133,4 @@ end
 function c93483212.drop(e,tp,eg,ep,ev,re,r,rp)
 	local p,d=Duel.GetChainInfo(0,CHAININFO_TARGET_PLAYER,CHAININFO_TARGET_PARAM)
 	Duel.Draw(p,d,REASON_EFFECT)
-end
-
-function c93483212.rstcon(e,tp,eg,ep,ev,re,r,rp)
-    local ecur = e:GetLabelObject()
-    local tc = ecur:GetHandler()
-    return tc:GetLocation() == LOCATION_MZONE and tc:GetPosition()&POS_FACEUP ~= 0
-end
-function c93483212.rstop(e,tp,eg,ep,ev,re,r,rp)
-    local c=e:GetHandler()
-	local ecur = e:GetLabelObject()
-	local tc = ecur:GetHandler()
-	local elast = nil
-	while ecur do
-		elast = ecur
-		ecur = ecur:GetLabelObject()
-		elast:Reset()
-	end
-    Duel.HintSelection(Group.FromCards(c))
-    Duel.Hint(HINT_OPSELECTED,1-tp,1162)
 end
