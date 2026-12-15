@@ -53,7 +53,7 @@ function c33972299.rstcon(e,tp,eg,ep,ev,re,r,rp)
 		and c:GetFlagEffectLabel(33972299)==e:GetLabel()
 end
 function c33972299.rstop(e,tp,eg,ep,ev,re,r,rp)
-    local c=e:GetHandler()
+
 	e:GetLabelObject():Reset()
     aux.EP.Hint(e,tp)
 end
