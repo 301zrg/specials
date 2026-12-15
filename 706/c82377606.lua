@@ -27,16 +27,22 @@ function c82377606.atktg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 function c82377606.atkop(e,tp,eg,ep,ev,re,r,rp)
 	local tc=Duel.GetFirstTarget()
-	if tc and tc:IsRelateToEffect(e) and tc:IsFaceup() then
+	if tc and tc:IsRelateToEffect(e) and tc:IsFaceup() and not tc:IsImmuneToEffect(e) then
+		-- DT04 original text changes original ATK itself; the same effect does not stack.
+		for _,te in ipairs({tc:IsHasEffect(EFFECT_SET_BASE_ATTACK_FINAL)}) do
+			local _,kind=te:GetLabel()
+			if kind==82377606 then return end
+		end
 		local batk=tc:GetBaseAttack()
 		local e1=Effect.CreateEffect(e:GetHandler())
 		e1:SetType(EFFECT_TYPE_SINGLE)
-		e1:SetCode(EFFECT_SET_ATTACK_FINAL)
+		e1:SetCode(EFFECT_SET_BASE_ATTACK_FINAL)
 		e1:SetValue(batk*2)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 		local token=aux.EP.RegisterCard(tc,e1,false)
 		if token then
-			aux.EP.ScheduleSingle(e:GetHandler(),tp,tc,token,{EFFECT_SET_ATTACK_FINAL},{
+			e1:SetLabel(token,82377606)
+			aux.EP.ScheduleSingle(e:GetHandler(),tp,tc,token,{EFFECT_SET_BASE_ATTACK_FINAL},{
 				reset=RESET_PHASE+PHASE_END, description=1162, valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end
 			})
 		end
