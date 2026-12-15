@@ -1060,6 +1060,8 @@ function Auxiliary.NonPublicTriggerAttach(c, orig_eff, cid)
 		end
 		return true
 	end)
+end
+
 -- 1103 结算时的证明。只在单卡确定本步骤必须处理后调用，不接管选卡或查询。
 Auxiliary.Proof=Auxiliary.Proof or {}
 do
