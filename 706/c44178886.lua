@@ -37,91 +37,95 @@ function c44178886.targ(e, tp, eg, ep, ev, re, r, rp, chk)
     Duel.SetOperationInfo(0, CATEGORY_TODECK, t, 1, 0, 0)
 end
 
--- 限制：不能发动“反转效果（Flip）”
-function c44178886.aclimit(e, re, tp)
-    -- re:GetHandler() 是正在尝试发动效果的卡
-    -- 反转效果的类型包含 EFFECT_TYPE_FLIP
-    return re:IsActiveType(TYPE_MONSTER) and re:GetCode() == EVENT_FLIP
+-- Suppress only the original delayed FLIP of the monster actually returned.
+function c44178886.aclimit(e,re,tp)
+    return re:IsActiveType(TYPE_MONSTER) and re:GetCode()==EVENT_FLIP
+        and re:GetHandler()==e:GetLabelObject()
 end
-function c44178886.op(e, tp, eg, ep, ev, re, r, rp)
-    local c = e:GetHandler()
-    local t = Duel.GetAttackTarget()
-    if not (Duel.GetAttacker() == c and t ~= nil and t:IsRelateToBattle() and not t:IsAttackPos() and t:IsAbleToDeck()) then
+function c44178886.op(e,tp,eg,ep,ev,re,r,rp)
+    local c=e:GetHandler()
+    local t=Duel.GetAttackTarget()
+    if not (Duel.GetAttacker()==c and t and t:IsRelateToBattle()
+        and not t:IsAttackPos() and t:IsAbleToDeck()) then return end
+
+    local oldtp=t:GetControler()
+    local te=c44178886.attach_temp_todeck_flip(e,t,oldtp)
+    local different_owner=oldtp~=t:GetOwner()
+    if te and not different_owner then
+        t:RegisterEffect(te)
+    end
+    local moved=Duel.SendtoDeck(t,nil,SEQ_DECKSHUFFLE,REASON_EFFECT)
+    if not te then return end
+    if moved==0 or not t:IsLocation(LOCATION_DECK) then
+        if not different_owner then te:Reset() end
+        t:ResetFlagEffect(44178886)
         return
     end
 
-    -- 对所有被武僧攻击的反转怪兽临时增加一个对方玩家不能在伤害计算前发反转效果的永续效果以避免可能的二次发动
-
-    local e1 = Effect.CreateEffect(c)
+    -- A pending native FLIP may still exist, but only this card was replaced.
+    local e1=Effect.CreateEffect(c)
     e1:SetType(EFFECT_TYPE_FIELD)
     e1:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
     e1:SetCode(EFFECT_CANNOT_ACTIVATE)
-    e1:SetTargetRange(0, 1) -- 只影响对方玩家
+    e1:SetTargetRange(1,1)
+    e1:SetLabelObject(t)
     e1:SetValue(c44178886.aclimit)
-    e1:SetReset(RESET_PHASE + PHASE_DAMAGE)
-    Duel.RegisterEffect(e1, tp)
+    e1:SetReset(RESET_PHASE+PHASE_DAMAGE)
+    Duel.RegisterEffect(e1,tp)
 
-    c44178886.attach_temp_todeck_flip(e, tp, t)
-
-    Duel.SendtoDeck(t, nil, SEQ_DECKSHUFFLE, REASON_EFFECT)
+    -- Native TO_DECK assigns the deck owner's player. Only in the
+    -- cross-controller case enqueue the clone with the original controller.
+    if different_owner then
+        local prop,prop2=te:GetProperty()
+        te:SetProperty(prop|EFFECT_FLAG_EVENT_PLAYER,prop2)
+        t:RegisterEffect(te)
+        Duel.RaiseSingleEvent(t,EVENT_TO_DECK,e,REASON_EFFECT,tp,oldtp,0)
+    end
 end
-function c44178886.attach_temp_todeck_flip(e, tp, t)
-    if not (t and t.GetFlipEffect) then
-        return
-    end
-    local fe = t:GetFlipEffect()
-    if not fe or bit.band(t:GetBattlePosition(),POS_FACEUP)~=0 then
-        return
-    end
+function c44178886.attach_temp_todeck_flip(e,t,oldtp)
+    if not (t and t.GetFlipEffect) then return nil end
+    local fe=t:GetFlipEffect()
+    if not fe or bit.band(t:GetBattlePosition(),POS_FACEUP)~=0 then return nil end
+    if t:GetFlagEffect(44178886)~=0 then return nil end
 
-    local te = fe:Clone()
+    local te=fe:Clone()
     te:SetCode(EVENT_TO_DECK)
-
-    if t:GetFlagEffect(44178886) ~= 0 then
-        return nil
-    end
-    t:RegisterFlagEffect(44178886, RESET_EVENT + RESET_CODE, 0, 1)
-    if t:IsHasEffect(EFFECT_DISABLE_EFFECT) ~= nil then
-        t:RegisterFlagEffect(44178886, RESET_PHASE + PHASE_DAMAGE_CAL, 0, 1)
+    -- Also expire if the activation is declined/negated or the operation never runs.
+    te:SetReset(RESET_PHASE+PHASE_DAMAGE)
+    t:RegisterFlagEffect(44178886,RESET_PHASE+PHASE_DAMAGE,0,1)
+    if t:IsHasEffect(EFFECT_DISABLE_EFFECT)~=nil then
+        t:RegisterFlagEffect(44178886,RESET_PHASE+PHASE_DAMAGE,0,1)
     end
 
-    -- 限制：只让“被武僧效果送回卡组”这一次触发
-    local oldcon = te.GetCondition and te:GetCondition() or nil
-    te:SetCondition(function(e2, tp2, eg, ep, ev, re, r, rp)
-        if re ~= e then
-            return false
-        end
-        if bit.band(r, REASON_EFFECT) == 0 then
-            return false
-        end
-        -- 保留原本 flip 的条件（如果有）
-        if oldcon then
-            return oldcon(e2, tp2, eg, ep, ev, re, r, rp)
-        end
-        return true
-    end)
-    local oldop = te.GetOperation and te:GetOperation() or nil
-    te:SetOperation(function(e2, tp2, eg2, ep2, ev2, re2, r2, rp2)
-        if oldop then
-            local wrap_reset_op = function(e2, tp2, eg2, ep2, ev2, re2, r2, rp2)
-                if t:GetFlagEffect(44178886) > 1 then
-                    te:Reset() -- 无论如何 reset 掉这个临时 effect，避免它一直挂在卡组里
-                    t:ResetFlagEffect(44178886) -- 重置标记，允许未来再次被武僧效果送回卡组时触发
-                    Duel.NegateEffect(0)
-                    return
-                else
-                    local op_result = oldop(e2, tp2, eg2, ep2, ev2, re2, r2, rp2) or nil
-                    te:Reset() -- 无论如何 reset 掉这个临时 effect，避免它一直挂在卡组里
-                    t:ResetFlagEffect(44178886) -- 重置标记，允许未来再次被武僧效果送回卡组时触发
-                    return op_result
-                end
-
-            end
-            wrap_reset_op(e2, tp2, eg2, ep2, ev2, re2, r2, rp2)
-        end
+    local oldcon=te:GetCondition()
+    te:SetCondition(function(e2,tp2,eg,ep,ev,re,r,rp)
+        if re~=e or bit.band(r,REASON_EFFECT)==0 then return false end
+        return not oldcon or oldcon(e2,oldtp,eg,ep,ev,re,r,rp)
     end)
 
-    t:RegisterEffect(te)
+    local oldtg=te:GetTarget()
+    te:SetTarget(function(e2,tp2,eg,ep,ev,re,r,rp,chk,chkc)
+        -- The original on-field monster has already left the field.
+        -- Keep the pending candidate relation for the Core's activation check,
+        -- then remove the artificial handler relation at actual activation.
+        if chk~=0 and not chkc then
+            t:ReleaseEffectRelation(e2)
+        end
+        if oldtg then return oldtg(e2,tp2,eg,ep,ev,re,r,rp,chk,chkc) end
+        return chk==0 and not chkc
+    end)
+
+    local oldop=te:GetOperation()
+    te:SetOperation(function(e2,tp2,eg2,ep2,ev2,re2,r2,rp2)
+        if t:GetFlagEffect(44178886)>1 then
+            Duel.NegateEffect(0)
+        elseif oldop then
+            oldop(e2,tp2,eg2,ep2,ev2,re2,r2,rp2)
+        end
+        te:Reset()
+        t:ResetFlagEffect(44178886)
+    end)
+    return te
 end
 
 function c44178886.discon(e, tp, eg, ep, ev, re, r, rp)
