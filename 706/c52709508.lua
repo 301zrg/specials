@@ -89,17 +89,18 @@ function c52709508.actcon(e)
 	return Duel.GetAttacker()==e:GetHandler()
 end
 function c52709508.damcon(e,tp,eg,ep,ev,re,r,rp)
-	local c=e:GetHandler()
+	if not aux.dserodcon(e,tp,eg,ep,ev,re,r,rp) then return false end
 	local t=Duel.GetAttackTarget()
 	if ev==1 then t=Duel.GetAttacker() end
-	e:SetLabel(t:GetAttack())
-	return aux.dserodcon(e,tp,eg,ep,ev,re,r,rp)
+	e:SetLabel(65703851,t:GetAttack())
+	return true
 end
 function c52709508.damtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
+	local _,atk=e:GetLabel()
 	Duel.SetTargetPlayer(1-tp)
-	Duel.SetTargetParam(e:GetLabel())
-	Duel.SetOperationInfo(0,CATEGORY_DAMAGE,nil,0,1-tp,e:GetLabel())
+	Duel.SetTargetParam(atk)
+	Duel.SetOperationInfo(0,CATEGORY_DAMAGE,nil,0,1-tp,atk)
 end
 function c52709508.damop(e,tp,eg,ep,ev,re,r,rp)
 	local p,d=Duel.GetChainInfo(0,CHAININFO_TARGET_PLAYER,CHAININFO_TARGET_PARAM)

@@ -8,12 +8,11 @@ function c44913552.initial_effect(c)
 	e2:SetCode(EVENT_DAMAGE_STEP_END)
 	e2:SetLabel(65703851) --相杀算场上发动统一使用透破拔卡片密码标记处理类透破拔条件
 	e2:SetCondition(aux.dserodcon)
-	e2:SetRange(LOCATION_MZONE)
 	e2:SetOperation(c44913552.skipop)
 	c:RegisterEffect(e2)
 end
 function c44913552.skipop(e,tp,eg,ep,ev,re,r,rp)
-	local e2=Effect.CreateEffect(e:GetHandler())
+	local e1=Effect.CreateEffect(e:GetHandler())
 	e1:SetType(EFFECT_TYPE_FIELD)
 	e1:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
 	e1:SetTargetRange(0,1)

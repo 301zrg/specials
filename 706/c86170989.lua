@@ -35,7 +35,7 @@ function c86170989.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 		Duel.SelectOption(tp,aux.Stringid(86170989,2))
 		op=2
 	end
-	e:SetLabel(op)
+	e:SetLabel(65703851,op)
 	if op==2 then
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
 		local g=Duel.SelectTarget(tp,c86170989.filter2,tp,LOCATION_GRAVE,0,1,1,nil,e,tp)
@@ -52,12 +52,13 @@ function c86170989.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	end
 end
 function c86170989.operation(e,tp,eg,ep,ev,re,r,rp)
-	if e:GetLabel()==2 then
+	local _,op=e:GetLabel()
+	if op==2 then
 		local tc=Duel.GetFirstTarget()
 		if tc and tc:IsRelateToEffect(e) then
 			Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 		end
-	elseif e:GetLabel()==1 then
+	elseif op==1 then
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)
 		local g=Duel.SelectMatchingCard(tp,c86170989.filter1,tp,LOCATION_DECK,0,1,1,nil)
 		if g:GetCount()>0 then

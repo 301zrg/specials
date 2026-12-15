@@ -45,7 +45,7 @@ function c93130021.target(e,tp,eg,ep,ev,re,r,rp,chk)
 		end
 	end
 
-	e:SetLabel(op)
+	e:SetLabel(65703851,op)
 	if op==1 then
 		--2011勘误前(TP2019 Vol.2前)：破坏场上1张表侧表示魔陷为不取对象效果，处理时选卡破坏
 		e:SetCategory(CATEGORY_DESTROY)
@@ -64,14 +64,15 @@ function c93130021.target(e,tp,eg,ep,ev,re,r,rp,chk)
 end
 function c93130021.operation(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	if e:GetLabel()==1 then
+	local _,op=e:GetLabel()
+	if op==1 then
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)
 		local g=Duel.SelectMatchingCard(tp,c93130021.filter,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,1,nil)
 		if g:GetCount()>0 then
 			Duel.HintSelection(g)
 			Duel.Destroy(g,REASON_EFFECT)
 		end
-	elseif e:GetLabel()==2 then
+	elseif op==2 then
 		local atk=c:GetAttack()
 		local def=c:GetDefense()
 		local lv=c:GetLevel()
@@ -121,7 +122,7 @@ function c93130021.operation(e,tp,eg,ep,ev,re,r,rp)
 		e6:SetReset(RESET_EVENT+RESETS_STANDARD-RESET_TOFIELD)
 		token:RegisterEffect(e6,true)
 		Duel.SpecialSummonComplete()
-	elseif e:GetLabel()==0 then
+	elseif op==0 then
 		if c:IsRelateToEffect(e) and c:IsFaceup() then
 			local e1=Effect.CreateEffect(c)
 			e1:SetType(EFFECT_TYPE_SINGLE)

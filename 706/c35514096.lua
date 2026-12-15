@@ -33,7 +33,7 @@ function c35514096.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 		local sp=Duel.SelectOption(tp,table.unpack(m))
 		op=n[sp+1]
 	end
-	e:SetLabel(op)
+	e:SetLabel(65703851,op)
 	if op==2 then
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_DESTROY)
 		local g=Duel.SelectTarget(tp,c35514096.filter,tp,LOCATION_ONFIELD,LOCATION_ONFIELD,1,1,nil)
@@ -52,17 +52,18 @@ function c35514096.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 end
 function c35514096.operation(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	if e:GetLabel()==2 then
+	local _,op=e:GetLabel()
+	if op==2 then
 		local tc=Duel.GetFirstTarget()
 		if tc:IsRelateToEffect(e) then
 			Duel.Destroy(tc,REASON_EFFECT)
 		end
-	elseif e:GetLabel()==3 then
+	elseif op==3 then
 		if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0
 			or not Duel.IsPlayerCanSpecialSummonMonster(tp,35514097,0,TYPES_TOKEN_MONSTER,1200,1200,4,RACE_MACHINE,ATTRIBUTE_LIGHT) then return end
 		local token=Duel.CreateToken(tp,35514097)
 		Duel.SpecialSummon(token,0,tp,tp,false,false,POS_FACEUP)
-	elseif e:GetLabel()==1 then
+	elseif op==1 then
 		if c:IsRelateToBattle() then
 			Duel.ChainAttack()
 		end

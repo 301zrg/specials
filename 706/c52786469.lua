@@ -15,16 +15,18 @@ function c52786469.initial_effect(c)
 	c:RegisterEffect(e1)
 end
 function c52786469.condition(e,tp,eg,ep,ev,re,r,rp)
+	if not aux.dserodcon(e,tp,eg,ep,ev,re,r,rp) then return false end
 	local c=e:GetHandler()
 	local bc=c:GetBattleTarget()
-	e:SetLabel(bc:GetAttack())
-	return aux.dserodcon(e,tp,eg,ep,ev,re,r,rp)
+	e:SetLabel(65703851,bc:GetAttack())
+	return true
 end
 function c52786469.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return true end
+	local _,atk=e:GetLabel()
 	Duel.SetTargetPlayer(1-tp)
-	Duel.SetTargetParam(e:GetLabel())
-	Duel.SetOperationInfo(0,CATEGORY_DAMAGE,nil,0,1-tp,e:GetLabel())
+	Duel.SetTargetParam(atk)
+	Duel.SetOperationInfo(0,CATEGORY_DAMAGE,nil,0,1-tp,atk)
 end
 function c52786469.operation(e,tp,eg,ep,ev,re,r,rp)
 	if Duel.GetMatchingGroup(Card.IsSetCard,tp,LOCATION_GRAVE,0,nil,0x39):GetClassCount(Card.GetCode)<4 then return end
