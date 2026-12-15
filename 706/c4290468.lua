@@ -44,7 +44,7 @@ function c4290468.atktg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	Duel.SelectTarget(tp,Card.IsFaceup,tp,0,LOCATION_MZONE,1,1,nil)
 end
 function c4290468.atkop(e,tp,eg,ep,ev,re,r,rp)
-	local elast = nil
+
 	local tc=Duel.GetFirstTarget()
 	if tc:IsFaceup() and tc:IsRelateToEffect(e) and tc:IsControler(1-tp) then
 		local e1=Effect.CreateEffect(e:GetHandler())
@@ -52,19 +52,10 @@ function c4290468.atkop(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetCode(EFFECT_SET_ATTACK_FINAL)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 		e1:SetValue(math.ceil(tc:GetAttack()/2))
-		e1:SetLabelObject(elast)
-		elast=e1
-		tc:RegisterEffect(e1)
-		if not tc:IsImmuneToEffect(e) then
-			local e_reset=Effect.CreateEffect(e:GetHandler())
-			e_reset:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-			e_reset:SetCode(EVENT_PHASE+PHASE_END)
-			e_reset:SetReset(RESET_PHASE+PHASE_END)
-			e_reset:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
-			e_reset:SetCountLimit(1)
-			e_reset:SetLabelObject(elast)
-			e_reset:SetOperation(c4290468.rstop)
-			Duel.RegisterEffect(e_reset,tp)
+
+		local token=aux.EP.RegisterCard(tc,e1,false)
+		if token and not tc:IsImmuneToEffect(e) then
+			c4290468.schedule(e,tp,tc,token)
 		end
 	end
 end
@@ -79,7 +70,7 @@ function c4290468.dacost(e,tp,eg,ep,ev,re,r,rp,chk)
 	Duel.Remove(g,POS_FACEUP,REASON_COST)
 end
 function c4290468.daop(e,tp,eg,ep,ev,re,r,rp)
-	local elast = nil
+
 	local c=e:GetHandler()
 	if c:IsFacedown() or not c:IsRelateToEffect(e) then return end
 	local e1=Effect.CreateEffect(c)
@@ -88,46 +79,24 @@ function c4290468.daop(e,tp,eg,ep,ev,re,r,rp)
 	e1:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
 	e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 	e1:SetValue(math.ceil(c:GetAttack()/2))
-	e1:SetLabelObject(elast)
-	elast=e1
-	c:RegisterEffect(e1)
+
+	local token=aux.EP.RegisterCard(c,e1,false)
 	local e2=Effect.CreateEffect(c)
 	e2:SetType(EFFECT_TYPE_SINGLE)
 	e2:SetCode(EFFECT_EXTRA_ATTACK)
 	e2:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
-	e2:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
+	e2:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_BATTLE)
 	e2:SetValue(1)
-	e2:SetLabelObject(elast)
-	elast=e2
+
 	c:RegisterEffect(e2)
-	if not c:IsImmuneToEffect(e) then
-		local e_reset=Effect.CreateEffect(e:GetHandler())
-		e_reset:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-		e_reset:SetCode(EVENT_PHASE+PHASE_END)
-		e_reset:SetReset(RESET_PHASE+PHASE_END)
-		e_reset:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
-		e_reset:SetCountLimit(1)
-		e_reset:SetLabelObject(elast)
-		e_reset:SetCondition(c4290468.rstcon)
-		e_reset:SetOperation(c4290468.rstop)
-		Duel.RegisterEffect(e_reset,tp)
+	if token and not c:IsImmuneToEffect(e) then
+		c4290468.schedule(e,tp,c,token)
 	end
 end
-function c4290468.rstcon(e,tp,eg,ep,ev,re,r,rp)
-    local ecur = e:GetLabelObject()
-    local tc = ecur:GetHandler()
-    return tc:GetLocation() == LOCATION_MZONE and tc:GetPosition()&POS_FACEUP ~= 0
-end
-function c4290468.rstop(e,tp,eg,ep,ev,re,r,rp)
-    local c=e:GetHandler()
-	local ecur = e:GetLabelObject()
-	local tc = ecur:GetHandler()
-	local elast = nil
-	while ecur do
-		elast = ecur
-		ecur = ecur:GetLabelObject()
-		elast:Reset()
-	end
-    Duel.HintSelection(Group.FromCards(c))
-    Duel.Hint(HINT_OPSELECTED,1-tp,1162)
+
+function c4290468.schedule(e,tp,tc,token)
+	aux.EP.ScheduleSingle(e:GetHandler(),tp,tc,token,{EFFECT_SET_ATTACK_FINAL},{
+		reset=RESET_PHASE+PHASE_END, description=1162,
+		valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end
+	})
 end

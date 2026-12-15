@@ -1,7 +1,6 @@
 --??????????????????????????
 ---@param c Card
 function c21249921.initial_effect(c)
-	local elast = nil
 	--synchro summon
 	aux.AddSynchroProcedure(c,aux.FilterBoolFunction(Card.IsRace,RACE_DRAGON),aux.NonTuner(Card.IsRace,RACE_WINDBEAST),1)
 	c:EnableReviveLimit()
@@ -15,8 +14,6 @@ function c21249921.initial_effect(c)
 	e1:SetCondition(c21249921.eqcon)
 	e1:SetTarget(c21249921.eqtg)
 	e1:SetOperation(c21249921.eqop)
-	e1:SetLabelObject(elast)
-	elast=e1
 	c:RegisterEffect(e1)
 	--atk
 	local e2=Effect.CreateEffect(c)
@@ -27,8 +24,6 @@ function c21249921.initial_effect(c)
 	e2:SetRange(LOCATION_MZONE)
 	e2:SetCost(c21249921.atkcost)
 	e2:SetOperation(c21249921.atkop)
-	e2:SetLabelObject(elast)
-	elast=e2
 	c:RegisterEffect(e2)
 end
 function c21249921.eqcon(e,tp,eg,ep,ev,re,r,rp)
@@ -47,7 +42,6 @@ function c21249921.eqtg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	Duel.SetOperationInfo(0,CATEGORY_EQUIP,g,1,0,0)
 end
 function c21249921.eqop(e,tp,eg,ep,ev,re,r,rp)
-	local elast = nil
 	local c=e:GetHandler()
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) and tc:IsRace(RACE_DRAGON) then
@@ -58,26 +52,20 @@ function c21249921.eqop(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetCode(EFFECT_EQUIP_LIMIT)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD)
 		e1:SetValue(c21249921.eqlimit)
-		e1:SetLabelObject(elast)
-		elast=e1
 		tc:RegisterEffect(e1)
 	end
 end
 function c21249921.eqlimit(e,c)
 	return e:GetOwner()==c
 end
-function c21249921.atkfilter(c,tp)
-	return c:IsControler(tp) and c:IsAbleToGraveAsCost()
-end
 function c21249921.atkcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	local c=e:GetHandler()
-	if chk==0 then return c:GetEquipGroup():IsExists(c21249921.atkfilter,1,nil,e:GetHandlerPlayer()) end
+	if chk==0 then return c:GetEquipGroup():IsExists(Card.IsAbleToGraveAsCost,1,nil) end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TOGRAVE)
-	local g=c:GetEquipGroup():FilterSelect(tp,c21249921.atkfilter,1,1,nil,e:GetHandlerPlayer())
+	local g=c:GetEquipGroup():FilterSelect(tp,Card.IsAbleToGraveAsCost,1,1,nil)
 	Duel.SendtoGrave(g,REASON_COST)
 end
 function c21249921.atkop(e,tp,eg,ep,ev,re,r,rp)
-	local elast = nil
 	local c=e:GetHandler()
 	if c:IsFaceup() and c:IsRelateToEffect(e) then
 		local e1=Effect.CreateEffect(c)
@@ -85,39 +73,12 @@ function c21249921.atkop(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetCode(EFFECT_SET_ATTACK_FINAL)
 		e1:SetValue(c:GetAttack()*2)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_DISABLE+RESET_PHASE+PHASE_END)
-		e1:SetLabelObject(elast)
-		elast=e1
-		c:RegisterEffect(e1)
-		if not c:IsImmuneToEffect(e) then
-			local e_reset=Effect.CreateEffect(e:GetHandler())
-			e_reset:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-			e_reset:SetCode(EVENT_PHASE+PHASE_END)
-			e_reset:SetReset(RESET_PHASE+PHASE_END)
-			e_reset:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
-			e_reset:SetCountLimit(1)
-			e_reset:SetLabelObject(elast)
-			e_reset:SetCondition(c21249921.rstcon)
-			e_reset:SetOperation(c21249921.rstop)
-			Duel.RegisterEffect(e_reset,tp)
+		local token=aux.EP.RegisterCard(c,e1,false)
+		if token and not c:IsImmuneToEffect(e) then
+			aux.EP.ScheduleSingle(e:GetHandler(),tp,c,token,{EFFECT_SET_ATTACK_FINAL},{
+				reset=RESET_PHASE+PHASE_END, description=1162,
+				valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end
+			})
 		end
 	end
-end
-
-function c21249921.rstcon(e,tp,eg,ep,ev,re,r,rp)
-    local ecur = e:GetLabelObject()
-    local tc = ecur:GetHandler()
-    return tc:GetLocation() == LOCATION_MZONE and tc:GetPosition()&POS_FACEUP ~= 0
-end
-function c21249921.rstop(e,tp,eg,ep,ev,re,r,rp)
-    local c=e:GetHandler()
-	local ecur = e:GetLabelObject()
-	local tc = ecur:GetHandler()
-	local elast = nil
-	while ecur do
-		elast = ecur
-		ecur = ecur:GetLabelObject()
-		elast:Reset()
-	end
-    Duel.HintSelection(Group.FromCards(c))
-    Duel.Hint(HINT_OPSELECTED,1-tp,1162)
 end

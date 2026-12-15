@@ -1,7 +1,6 @@
 --???????????
 ---@param c Card
 function c89310929.initial_effect(c)
-	local elast = nil
 	--synchro summon
 	aux.AddSynchroProcedure(c,nil,aux.NonTuner(Card.IsSetCard,0x37),1)
 	c:EnableReviveLimit()
@@ -18,8 +17,6 @@ function c89310929.initial_effect(c)
 	e1:SetCondition(aux.dscon)
 	e1:SetTarget(c89310929.target)
 	e1:SetOperation(c89310929.operation)
-	e1:SetLabelObject(elast)
-	elast=e1
 	c:RegisterEffect(e1)
 end
 function c89310929.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
@@ -30,7 +27,6 @@ function c89310929.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,g,1,0,0)
 end
 function c89310929.operation(e,tp,eg,ep,ev,re,r,rp)
-	local elast = nil
 	local tc=Duel.GetFirstTarget()
 	if not tc:IsRelateToEffect(e) then return end
 	Duel.SendtoHand(tc,nil,REASON_EFFECT)
@@ -41,38 +37,11 @@ function c89310929.operation(e,tp,eg,ep,ev,re,r,rp)
 	e1:SetCode(EFFECT_UPDATE_ATTACK)
 	e1:SetValue(500)
 	e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_DISABLE+RESET_PHASE+PHASE_END)
-	e1:SetLabelObject(elast)
-	elast=e1
-	c:RegisterEffect(e1)
-	if not c:IsImmuneToEffect(e) then
-		local e_reset=Effect.CreateEffect(e:GetHandler())
-		e_reset:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-		e_reset:SetCode(EVENT_PHASE+PHASE_END)
-		e_reset:SetReset(RESET_PHASE+PHASE_END)
-		e_reset:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
-		e_reset:SetCountLimit(1)
-		e_reset:SetLabelObject(elast)
-		e_reset:SetCondition(c89310929.rstcon)
-		e_reset:SetOperation(c89310929.rstop)
-		Duel.RegisterEffect(e_reset,tp)
+	local token=aux.EP.RegisterCard(c,e1,false)
+	if token and not c:IsImmuneToEffect(e) then
+		aux.EP.ScheduleSingle(e:GetHandler(),tp,c,token,{EFFECT_UPDATE_ATTACK},{
+			reset=RESET_PHASE+PHASE_END, description=1162,
+			valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end
+		})
 	end
-end
-
-function c89310929.rstcon(e,tp,eg,ep,ev,re,r,rp)
-    local ecur = e:GetLabelObject()
-    local tc = ecur:GetHandler()
-    return tc:GetLocation() == LOCATION_MZONE and tc:GetPosition()&POS_FACEUP ~= 0
-end
-function c89310929.rstop(e,tp,eg,ep,ev,re,r,rp)
-    local c=e:GetHandler()
-	local ecur = e:GetLabelObject()
-	local tc = ecur:GetHandler()
-	local elast = nil
-	while ecur do
-		elast = ecur
-		ecur = ecur:GetLabelObject()
-		elast:Reset()
-	end
-    Duel.HintSelection(Group.FromCards(c))
-    Duel.Hint(HINT_OPSELECTED,1-tp,1162)
 end

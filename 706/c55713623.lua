@@ -1,7 +1,6 @@
 --収縮
 ---@param c Card
 function c55713623.initial_effect(c)
-	local elast = nil
 	--Activate
 	local e1=Effect.CreateEffect(c)
 	e1:SetCategory(CATEGORY_ATKCHANGE)
@@ -12,8 +11,6 @@ function c55713623.initial_effect(c)
 	e1:SetCondition(aux.dscon)
 	e1:SetTarget(c55713623.target)
 	e1:SetOperation(c55713623.activate)
-	e1:SetLabelObject(elast)
-	elast=e1
 	c:RegisterEffect(e1)
 end
 function c55713623.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
@@ -69,7 +66,7 @@ function c55713623.activate(e,tp,eg,ep,ev,re,r,rp)
 		return val
 	end)
 	e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
-	tc:RegisterEffect(e1)
+	local token=aux.EP.RegisterCard(tc,e1,false)
 	tc:GetAttack()
 
 	-- 清理两种加泽特的锁定攻击。
@@ -88,25 +85,10 @@ function c55713623.activate(e,tp,eg,ep,ev,re,r,rp)
 		end
 	end
 
-	local e_reset=Effect.CreateEffect(e:GetHandler())
-	e_reset:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-	e_reset:SetCode(EVENT_PHASE+PHASE_END)
-	e_reset:SetReset(RESET_PHASE+PHASE_END)
-	e_reset:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
-	e_reset:SetCountLimit(1)
-	e_reset:SetLabelObject(e1)
-	e_reset:SetCondition(function(ef)
-		if tc:IsLocation(LOCATION_MZONE) and tc:IsFaceup() then
-			for _,eff in ipairs({tc:IsHasEffect(EFFECT_SET_ATTACK)}) do
-				if eff==e1 then return true end
-			end
-		end
-		return false
-	end)
-	e_reset:SetOperation(function(ef,tp)
-		ef:GetLabelObject():Reset()
-		Duel.HintSelection(Group.FromCards(ef:GetHandler()))
-		Duel.Hint(HINT_OPSELECTED,1-tp,1162)
-	end)
-	Duel.RegisterEffect(e_reset,tp)
+	if token then
+		aux.EP.ScheduleSingle(e:GetHandler(),tp,tc,token,{EFFECT_SET_ATTACK},{
+			reset=RESET_PHASE+PHASE_END, description=1162,
+			valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end
+		})
+	end
 end

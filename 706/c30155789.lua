@@ -83,10 +83,14 @@ end
 function c30155789.damop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	local tc=c:GetEquipTarget()
+	if not tc or tc:IsImmuneToEffect(e) then return end
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_SINGLE)
 	e1:SetCode(EFFECT_UPDATE_ATTACK)
 	e1:SetValue(1000)
 	e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
-	tc:RegisterEffect(e1)
+	local token=aux.EP.RegisterCard(tc,e1,false)
+	if token then
+		aux.EP.ScheduleSingle(c,tp,tc,token,{EFFECT_UPDATE_ATTACK},{reset=RESET_PHASE+PHASE_END, description=1162, valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end})
+	end
 end

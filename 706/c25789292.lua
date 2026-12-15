@@ -1,7 +1,6 @@
 --???????????
 ---@param c Card
 function c25789292.initial_effect(c)
-	local elast = nil
 	--Activate
 	local e1=Effect.CreateEffect(c)
 	e1:SetCategory(CATEGORY_ATKCHANGE+CATEGORY_DISABLE)
@@ -12,8 +11,6 @@ function c25789292.initial_effect(c)
 	e1:SetCondition(aux.dscon)
 	e1:SetTarget(c25789292.target)
 	e1:SetOperation(c25789292.activate)
-	e1:SetLabelObject(elast)
-	elast=e1
 	c:RegisterEffect(e1)
 end
 function c25789292.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
@@ -24,7 +21,7 @@ function c25789292.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	Duel.SetOperationInfo(0,CATEGORY_DISABLE,g,1,0,0)
 end
 function c25789292.activate(e,tp,eg,ep,ev,re,r,rp)
-	local elast = nil
+	local token=nil
 	local c=e:GetHandler()
 	local tc=Duel.GetFirstTarget()
 	if tc:IsRelateToEffect(e) and tc:IsFaceup() then
@@ -34,54 +31,23 @@ function c25789292.activate(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetCode(EFFECT_UPDATE_ATTACK)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 		e1:SetValue(400)
-		e1:SetLabelObject(elast)
-		elast=e1
-		tc:RegisterEffect(e1)
+		token=aux.EP.RegisterCard(tc,e1,false,token,true) or token
 		local e2=Effect.CreateEffect(c)
 		e2:SetType(EFFECT_TYPE_SINGLE)
 		e2:SetCode(EFFECT_DISABLE)
 		e2:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
-		e2:SetLabelObject(elast)
-		elast=e2
-		tc:RegisterEffect(e2)
+		token=aux.EP.RegisterCard(tc,e2,false,token,true) or token
 		local e3=Effect.CreateEffect(c)
 		e3:SetType(EFFECT_TYPE_SINGLE)
 		e3:SetCode(EFFECT_DISABLE_EFFECT)
 		e3:SetValue(RESET_TURN_SET)
 		e3:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
-		e3:SetLabelObject(elast)
-		elast=e3
-		tc:RegisterEffect(e3)
-		if not tc:IsImmuneToEffect(e) then
-			local e_reset=Effect.CreateEffect(e:GetHandler())
-			e_reset:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-			e_reset:SetCode(EVENT_PHASE+PHASE_END)
-			e_reset:SetReset(RESET_PHASE+PHASE_END)
-			e_reset:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
-			e_reset:SetCountLimit(1)
-			e_reset:SetLabelObject(elast)
-			e_reset:SetCondition(c25789292.rstcon)
-			e_reset:SetOperation(c25789292.rstop)
-			Duel.RegisterEffect(e_reset,tp)
+		token=aux.EP.RegisterCard(tc,e3,false,token,true) or token
+		if token and not tc:IsImmuneToEffect(e) then
+			aux.EP.ScheduleSingle(e:GetHandler(),tp,tc,token,{EFFECT_DISABLE_EFFECT,EFFECT_DISABLE,EFFECT_UPDATE_ATTACK},{
+				reset=RESET_PHASE+PHASE_END, description=1162,
+				valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end
+			})
 		end
 	end
-end
-
-function c25789292.rstcon(e,tp,eg,ep,ev,re,r,rp)
-    local ecur = e:GetLabelObject()
-    local tc = ecur:GetHandler()
-    return tc:GetLocation() == LOCATION_MZONE and tc:GetPosition()&POS_FACEUP ~= 0
-end
-function c25789292.rstop(e,tp,eg,ep,ev,re,r,rp)
-    local c=e:GetHandler()
-	local ecur = e:GetLabelObject()
-	local tc = ecur:GetHandler()
-	local elast = nil
-	while ecur do
-		elast = ecur
-		ecur = ecur:GetLabelObject()
-		elast:Reset()
-	end
-    Duel.HintSelection(Group.FromCards(c))
-    Duel.Hint(HINT_OPSELECTED,1-tp,1162)
 end

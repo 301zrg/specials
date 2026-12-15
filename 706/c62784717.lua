@@ -28,8 +28,7 @@ function c62784717.cointg(e,tp,eg,ep,ev,re,r,rp,chk)
 	Duel.SetOperationInfo(0,CATEGORY_COIN,nil,0,tp,1)
 end
 function c62784717.coinop(e,tp,eg,ep,ev,re,r,rp)
-	local elast = nil
-	local c=e:GetHandler()
+
 	local res=Duel.TossCoin(tp,1)
 	local e1=Effect.CreateEffect(e:GetHandler())
 	e1:SetType(EFFECT_TYPE_FIELD)
@@ -43,37 +42,21 @@ function c62784717.coinop(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetReset(RESET_PHASE+PHASE_END)
 		e1:SetTargetRange(0,1)
 	end
-	e1:SetLabelObject(elast)
-	elast=e1
 	Duel.RegisterEffect(e1,tp)
 	local e2=e1:Clone()
 	e2:SetCode(EFFECT_CANNOT_FLIP_SUMMON)
-	e2:SetLabelObject(elast)
-	elast=e2
 	Duel.RegisterEffect(e2,tp)
 	if res~=0 then
-		local e_reset=Effect.CreateEffect(e:GetHandler())
-		e_reset:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-		e_reset:SetCode(EVENT_PHASE+PHASE_END)
-		e_reset:SetReset(RESET_PHASE+PHASE_END)
-		e_reset:SetCountLimit(1)
-		e_reset:SetLabelObject(elast)
-		e_reset:SetOperation(c62784717.rstop)
-		Duel.RegisterEffect(e_reset,tp)
+		local hook=aux.EP.NewPhase(e:GetHandler(),{
+			reset=RESET_PHASE+PHASE_END, property=0, description=1162,
+			operation=function(h,p)
+				aux.EP.ResetEffects({e2,e1})
+				aux.EP.Hint(h,p)
+			end
+		})
+		aux.EP.RegisterPhase(hook,tp)
 	end
 end
 function c62784717.limcon(e)
 	return Duel.GetTurnPlayer()==e:GetHandlerPlayer()
-end
-function c62784717.rstop(e,tp,eg,ep,ev,re,r,rp)
-    local c=e:GetHandler()
-	local ecur = e:GetLabelObject()
-	local elast = nil
-	while ecur do
-		elast = ecur
-		ecur = ecur:GetLabelObject()
-		elast:Reset()
-	end
-    Duel.HintSelection(Group.FromCards(c))
-    Duel.Hint(HINT_OPSELECTED,1-tp,1162)
 end

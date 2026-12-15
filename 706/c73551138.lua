@@ -30,7 +30,6 @@ function c73551138.negcon(e,tp,eg,ep,ev,re,r,rp)
 	return Duel.IsExistingMatchingCard(c73551138.filter,tp,LOCATION_MZONE,0,1,e:GetHandler())
 end
 function c73551138.negop(e,tp,eg,ep,ev,re,r,rp)
-	local elast = nil
 	local c=e:GetHandler()
 	if not Duel.IsExistingMatchingCard(c73551138.filter,tp,LOCATION_MZONE,0,1,c) then return end
 	--disable
@@ -40,8 +39,6 @@ function c73551138.negop(e,tp,eg,ep,ev,re,r,rp)
 	e1:SetTargetRange(LOCATION_SZONE,LOCATION_SZONE)
 	e1:SetTarget(c73551138.distg)
 	e1:SetReset(RESET_PHASE+PHASE_END)
-	e1:SetLabelObject(elast)
-	elast=e1
 	Duel.RegisterEffect(e1,tp)
 	--disable effect
 	local e2=Effect.CreateEffect(c)
@@ -49,8 +46,6 @@ function c73551138.negop(e,tp,eg,ep,ev,re,r,rp)
 	e2:SetCode(EVENT_CHAIN_SOLVING)
 	e2:SetOperation(c73551138.disop)
 	e2:SetReset(RESET_PHASE+PHASE_END)
-	e2:SetLabelObject(elast)
-	elast=e2
 	Duel.RegisterEffect(e2,tp)
 	--disable trap monster
 	local e3=Effect.CreateEffect(c)
@@ -59,17 +54,15 @@ function c73551138.negop(e,tp,eg,ep,ev,re,r,rp)
 	e3:SetTargetRange(LOCATION_MZONE,LOCATION_MZONE)
 	e3:SetTarget(c73551138.distg)
 	e3:SetReset(RESET_PHASE+PHASE_END)
-	e3:SetLabelObject(elast)
-	elast=e3
 	Duel.RegisterEffect(e3,tp)
-	local e_reset=Effect.CreateEffect(e:GetHandler())
-	e_reset:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-	e_reset:SetCode(EVENT_PHASE+PHASE_END)
-	e_reset:SetReset(RESET_PHASE+PHASE_END)
-	e_reset:SetCountLimit(1)
-	e_reset:SetLabelObject(elast)
-	e_reset:SetOperation(c73551138.rstop)
-	Duel.RegisterEffect(e_reset,tp)
+	local hook=aux.EP.NewPhase(e:GetHandler(),{
+		reset=RESET_PHASE+PHASE_END, property=0, description=1162,
+		operation=function(h,p)
+			aux.EP.ResetEffects({e3,e2,e1})
+			aux.EP.Hint(h,p)
+		end
+	})
+	aux.EP.RegisterPhase(hook,tp)
 end
 function c73551138.distg(e,c)
 	return c~=e:GetHandler() and c:IsType(TYPE_TRAP)
@@ -79,16 +72,4 @@ function c73551138.disop(e,tp,eg,ep,ev,re,r,rp)
 	if tl==LOCATION_SZONE and re:IsActiveType(TYPE_TRAP) then
 		Duel.NegateEffect(ev)
 	end
-end
-function c73551138.rstop(e,tp,eg,ep,ev,re,r,rp)
-    local c=e:GetHandler()
-	local ecur = e:GetLabelObject()
-	local elast = nil
-	while ecur do
-		elast = ecur
-		ecur = ecur:GetLabelObject()
-		elast:Reset()
-	end
-    Duel.HintSelection(Group.FromCards(c))
-    Duel.Hint(HINT_OPSELECTED,1-tp,1162)
 end

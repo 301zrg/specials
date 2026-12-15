@@ -10,6 +10,7 @@ function c32314730.initial_effect(c)
 	e1:SetCountLimit(1)
 	e1:SetRange(LOCATION_MZONE)
 	e1:SetCondition(c32314730.mtcon)
+	e1:SetDescription(aux.Stringid(32314730,4))
 	e1:SetOperation(c32314730.mtop)
 	c:RegisterEffect(e1)
 	--salvage

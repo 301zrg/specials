@@ -1,7 +1,6 @@
 --The big SATURN
 ---@param c Card
 function c34004470.initial_effect(c)
-	local elast = nil
 	--cannot special summon
 	local e1=Effect.CreateEffect(c)
 	e1:SetProperty(EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_UNCOPYABLE+EFFECT_FLAG_SINGLE_RANGE)
@@ -9,8 +8,6 @@ function c34004470.initial_effect(c)
 	e1:SetRange(LOCATION_HAND+LOCATION_DECK)
 	e1:SetCode(EFFECT_SPSUMMON_CONDITION)
 	e1:SetValue(aux.FALSE)
-	e1:SetLabelObject(elast)
-	elast=e1
 	c:RegisterEffect(e1)
 	--atkup
 	local e2=Effect.CreateEffect(c)
@@ -21,8 +18,6 @@ function c34004470.initial_effect(c)
 	e2:SetCountLimit(1)
 	e2:SetCost(c34004470.atcost)
 	e2:SetOperation(c34004470.atop)
-	e2:SetLabelObject(elast)
-	elast=e2
 	c:RegisterEffect(e2)
 	--damage
 	local e3=Effect.CreateEffect(c)
@@ -33,8 +28,6 @@ function c34004470.initial_effect(c)
 	e3:SetCondition(c34004470.damcon)
 	e3:SetTarget(c34004470.damtg)
 	e3:SetOperation(c34004470.damop)
-	e3:SetLabelObject(elast)
-	elast=e3
 	c:RegisterEffect(e3)
 end
 function c34004470.atcost(e,tp,eg,ep,ev,re,r,rp,chk)
@@ -44,7 +37,6 @@ function c34004470.atcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	Duel.PayLPCost(tp,1000)
 end
 function c34004470.atop(e,tp,eg,ep,ev,re,r,rp)
-	local elast = nil
 	local c=e:GetHandler()
 	if c:IsFaceup() and c:IsRelateToEffect(e) then
 		local e1=Effect.CreateEffect(c)
@@ -52,20 +44,12 @@ function c34004470.atop(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetCode(EFFECT_UPDATE_ATTACK)
 		e1:SetValue(1000)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_DISABLE+RESET_PHASE+PHASE_END)
-		e1:SetLabelObject(elast)
-		elast=e1
-		c:RegisterEffect(e1)
-		if not c:IsImmuneToEffect(e) then
-			local e_reset=Effect.CreateEffect(e:GetHandler())
-			e_reset:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-			e_reset:SetCode(EVENT_PHASE+PHASE_END)
-			e_reset:SetReset(RESET_PHASE+PHASE_END)
-			e_reset:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
-			e_reset:SetCountLimit(1)
-			e_reset:SetLabelObject(elast)
-			e_reset:SetCondition(c34004470.rstcon)
-			e_reset:SetOperation(c34004470.rstop)
-			Duel.RegisterEffect(e_reset,tp)
+		local token=aux.EP.RegisterCard(c,e1,false)
+		if token and not c:IsImmuneToEffect(e) then
+			aux.EP.ScheduleSingle(e:GetHandler(),tp,c,token,{EFFECT_UPDATE_ATTACK},{
+				reset=RESET_PHASE+PHASE_END, description=1162,
+				valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end
+			})
 		end
 	end
 end
@@ -84,23 +68,4 @@ function c34004470.damop(e,tp,eg,ep,ev,re,r,rp)
 	Duel.Damage(1-tp,d,REASON_EFFECT,true)
 	Duel.Damage(tp,d,REASON_EFFECT,true)
 	Duel.RDComplete()
-end
-
-function c34004470.rstcon(e,tp,eg,ep,ev,re,r,rp)
-    local ecur = e:GetLabelObject()
-    local tc = ecur:GetHandler()
-    return tc:GetLocation() == LOCATION_MZONE and tc:GetPosition()&POS_FACEUP ~= 0
-end
-function c34004470.rstop(e,tp,eg,ep,ev,re,r,rp)
-    local c=e:GetHandler()
-	local ecur = e:GetLabelObject()
-	local tc = ecur:GetHandler()
-	local elast = nil
-	while ecur do
-		elast = ecur
-		ecur = ecur:GetLabelObject()
-		elast:Reset()
-	end
-    Duel.HintSelection(Group.FromCards(c))
-    Duel.Hint(HINT_OPSELECTED,1-tp,1162)
 end

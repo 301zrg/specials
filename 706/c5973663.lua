@@ -1,14 +1,11 @@
 --?????
 ---@param c Card
 function c5973663.initial_effect(c)
-	local elast = nil
 	c:EnableCounterPermit(0x18)
 	--Activate
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_ACTIVATE)
 	e1:SetCode(EVENT_FREE_CHAIN)
-	e1:SetLabelObject(elast)
-	elast=e1
 	c:RegisterEffect(e1)
 	--add counter
 	local e2=Effect.CreateEffect(c)
@@ -17,8 +14,6 @@ function c5973663.initial_effect(c)
 	e2:SetCode(EVENT_DESTROYED)
 	e2:SetCondition(c5973663.ctcon)
 	e2:SetOperation(c5973663.ctop)
-	e2:SetLabelObject(elast)
-	elast=e2
 	c:RegisterEffect(e2)
 	--atkup defup
 	local e3=Effect.CreateEffect(c)
@@ -30,8 +25,6 @@ function c5973663.initial_effect(c)
 	e3:SetCost(c5973663.cost1)
 	e3:SetTarget(c5973663.tg1)
 	e3:SetOperation(c5973663.op1)
-	e3:SetLabelObject(elast)
-	elast=e3
 	c:RegisterEffect(e3)
 	--destroy
 	local e4=Effect.CreateEffect(c)
@@ -43,8 +36,6 @@ function c5973663.initial_effect(c)
 	e4:SetCost(c5973663.cost2)
 	e4:SetTarget(c5973663.tg2)
 	e4:SetOperation(c5973663.op2)
-	e4:SetLabelObject(elast)
-	elast=e4
 	c:RegisterEffect(e4)
 	--special summon
 	local e5=Effect.CreateEffect(c)
@@ -56,8 +47,6 @@ function c5973663.initial_effect(c)
 	e5:SetCost(c5973663.cost3)
 	e5:SetTarget(c5973663.tg3)
 	e5:SetOperation(c5973663.op3)
-	e5:SetLabelObject(elast)
-	elast=e5
 	c:RegisterEffect(e5)
 end
 function c5973663.ctfilter(c)
@@ -85,7 +74,7 @@ function c5973663.tg1(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	Duel.SetOperationInfo(0,CATEGORY_ATKCHANGE,g,1,0,500)
 end
 function c5973663.op1(e,tp,eg,ep,ev,re,r,rp)
-	local elast = nil
+	local token=nil
 	local tc=Duel.GetFirstTarget()
 	if tc and tc:IsFaceup() and tc:IsRelateToEffect(e) and tc:IsRace(RACE_PLANT) then
 		local e1=Effect.CreateEffect(e:GetHandler())
@@ -93,25 +82,15 @@ function c5973663.op1(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetCode(EFFECT_UPDATE_ATTACK)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 		e1:SetValue(400)
-		e1:SetLabelObject(elast)
-		elast=e1
-		tc:RegisterEffect(e1)
+		token=aux.EP.RegisterCard(tc,e1,false,token,true) or token
 		local e2=e1:Clone()
 		e2:SetCode(EFFECT_UPDATE_DEFENSE)
-		e2:SetLabelObject(elast)
-		elast=e2
-		tc:RegisterEffect(e2)
-		if not tc:IsImmuneToEffect(e) then
-			local e_reset=Effect.CreateEffect(e:GetHandler())
-			e_reset:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-			e_reset:SetCode(EVENT_PHASE+PHASE_END)
-			e_reset:SetReset(RESET_PHASE+PHASE_END)
-			e_reset:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
-			e_reset:SetCountLimit(1)
-			e_reset:SetLabelObject(elast)
-			e_reset:SetCondition(c5973663.rstcon)
-			e_reset:SetOperation(c5973663.rstop)
-			Duel.RegisterEffect(e_reset,tp)
+		token=aux.EP.RegisterCard(tc,e2,false,token,true) or token
+		if token and not tc:IsImmuneToEffect(e) then
+			aux.EP.ScheduleSingle(e:GetHandler(),tp,tc,token,{EFFECT_UPDATE_DEFENSE,EFFECT_UPDATE_ATTACK},{
+				reset=RESET_PHASE+PHASE_END, description=1162,
+				valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end
+			})
 		end
 	end
 end
@@ -155,23 +134,4 @@ function c5973663.op3(e,tp,eg,ep,ev,re,r,rp)
 	if tc and tc:IsRelateToEffect(e) and tc:IsRace(RACE_PLANT) then
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
 	end
-end
-
-function c5973663.rstcon(e,tp,eg,ep,ev,re,r,rp)
-    local ecur = e:GetLabelObject()
-    local tc = ecur:GetHandler()
-    return tc:GetLocation() == LOCATION_MZONE and tc:GetPosition()&POS_FACEUP ~= 0
-end
-function c5973663.rstop(e,tp,eg,ep,ev,re,r,rp)
-    local c=e:GetHandler()
-	local ecur = e:GetLabelObject()
-	local tc = ecur:GetHandler()
-	local elast = nil
-	while ecur do
-		elast = ecur
-		ecur = ecur:GetLabelObject()
-		elast:Reset()
-	end
-    Duel.HintSelection(Group.FromCards(c))
-    Duel.Hint(HINT_OPSELECTED,1-tp,1162)
 end

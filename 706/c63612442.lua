@@ -34,8 +34,8 @@ function c63612442.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	else c:RegisterFlagEffect(63612443,RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END,0,1) end
 end
 function c63612442.operation(e,tp,eg,ep,ev,re,r,rp)
-	local elast = nil
 	local c=e:GetHandler()
+	local gained
 	if e:GetLabel()==0 then
 		local e1=Effect.CreateEffect(c)
 		e1:SetDescription(aux.Stringid(63612442,3))
@@ -46,9 +46,7 @@ function c63612442.operation(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetCondition(c63612442.descon)
 		e1:SetTarget(c63612442.destg)
 		e1:SetOperation(c63612442.desop)
-		e1:SetLabelObject(elast)
-		elast=e1
-		c:RegisterEffect(e1)
+		gained=e1
 	else
 		local e1=Effect.CreateEffect(c)
 		e1:SetType(EFFECT_TYPE_SINGLE)
@@ -57,21 +55,36 @@ function c63612442.operation(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_DISABLE+RESET_PHASE+PHASE_END)
 		e1:SetRange(LOCATION_MZONE)
 		e1:SetValue(c63612442.efilter)
-		e1:SetLabelObject(elast)
-		elast=e1
-		c:RegisterEffect(e1)
+		gained=e1
 	end
-	if not c:IsImmuneToEffect(e) then
-		local e_reset=Effect.CreateEffect(e:GetHandler())
-		e_reset:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-		e_reset:SetCode(EVENT_PHASE+PHASE_END)
-		e_reset:SetReset(RESET_PHASE+PHASE_END)
-		e_reset:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
-		e_reset:SetCountLimit(1)
-		e_reset:SetLabelObject(elast)
-		e_reset:SetCondition(c63612442.rstcon)
-		e_reset:SetOperation(c63612442.rstop)
-		Duel.RegisterEffect(e_reset,tp)
+	local token=aux.EP.RegisterCard(c,gained,false)
+	if token and not c:IsImmuneToEffect(e) then
+		-- EVENT_BATTLE_START is an action effect; IsHasEffect never enumerates it.
+		-- The exact gained effect and this private marker have the same owner,
+		-- handler and reset mask. The option-use flags stay independent.
+		local markerCode=EFFECT_FLAG_EFFECT+63612444
+		local marker=Effect.CreateEffect(c)
+		marker:SetType(EFFECT_TYPE_SINGLE)
+		marker:SetCode(markerCode)
+		marker:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
+		marker:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_DISABLE+RESET_PHASE+PHASE_END)
+		if not aux.EP.RegisterCard(c,marker,true,token,true) then return end
+		local function collect(h)
+			return aux.EP.CardEffects(h,h:GetLabelObject(),{markerCode},function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end)
+		end
+		local hook=aux.EP.NewPhase(c,{
+			reset=RESET_PHASE+PHASE_END, description=1162, labels={token}, card=c,
+			condition=function(h) return #collect(h)>0 end,
+			operation=function(h,p)
+				local ms=collect(h)
+				if #ms>0 then
+					gained:Reset()
+					aux.EP.ResetEffects(ms)
+					aux.EP.Hint(h,p)
+				end
+			end
+		})
+		aux.EP.RegisterPhase(hook,tp)
 	end
 end
 function c63612442.descon(e,tp,eg,ep,ev,re,r,rp)
@@ -92,22 +105,4 @@ function c63612442.desop(e,tp,eg,ep,ev,re,r,rp)
 end
 function c63612442.efilter(e,re)
 	return re:GetOwner():IsType(TYPE_TRAP)
-end
-function c63612442.rstcon(e,tp,eg,ep,ev,re,r,rp)
-    local ecur = e:GetLabelObject()
-    local tc = ecur:GetHandler()
-    return tc:GetLocation() == LOCATION_MZONE and tc:GetPosition()&POS_FACEUP ~= 0
-end
-function c63612442.rstop(e,tp,eg,ep,ev,re,r,rp)
-    local c=e:GetHandler()
-	local ecur = e:GetLabelObject()
-	local tc = ecur:GetHandler()
-	local elast = nil
-	while ecur do
-		elast = ecur
-		ecur = ecur:GetLabelObject()
-		elast:Reset()
-	end
-    Duel.HintSelection(Group.FromCards(c))
-    Duel.Hint(HINT_OPSELECTED,1-tp,1162)
 end

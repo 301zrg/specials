@@ -46,6 +46,7 @@ function c14878871.spop(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetLabel(fid)
 		e1:SetLabelObject(sg)
 		e1:SetCondition(c14878871.descon)
+		e1:SetDescription(aux.Stringid(14878871,1))
 		e1:SetOperation(c14878871.desop)
 		Duel.RegisterEffect(e1,tp)
 	end

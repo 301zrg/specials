@@ -82,51 +82,49 @@ function c7841112.distg(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	Duel.SetOperationInfo(0,CATEGORY_DISABLE,g,1,0,0)
 end
 function c7841112.disop(e,tp,eg,ep,ev,re,r,rp)
-	local elast = nil
-	local count = 0
-	local fid=e:GetHandler():GetFieldID()
+	local token=nil
+	local copyfid=nil
 	local tc=Duel.GetFirstTarget()
 	local c=e:GetHandler()
-	local g = Group.CreateGroup()
 	if tc:IsFaceup() and tc:IsRelateToEffect(e) then
 		if not tc:IsImmuneToEffect(e) then
-			g:AddCard(tc)
 			local e1=Effect.CreateEffect(c)
 			e1:SetType(EFFECT_TYPE_SINGLE)
 			e1:SetCode(EFFECT_DISABLE)
 			e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
-			e1:SetLabelObject(elast or g)
-			elast = e1
-			e1:SetLabel(count)
-			count = count + 1
-			tc:RegisterEffect(e1)
+			token=aux.EP.RegisterCard(tc,e1,false)
 			local e2=Effect.CreateEffect(c)
 			e2:SetType(EFFECT_TYPE_SINGLE)
 			e2:SetCode(EFFECT_DISABLE_EFFECT)
 			e2:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
-			e2:SetLabelObject(elast)
-			elast = e2
-			e2:SetLabel(count)
-			count = count + 1
-			tc:RegisterEffect(e2)
-			tc:RegisterFlagEffect(7841112,RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END,0,1,fid)
+			token=aux.EP.RegisterCard(tc,e2,false,token,true) or token
 			Duel.MajesticCopy(c,tc)
-			g:AddCard(c)
-			c:RegisterFlagEffect(7841112,RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END,0,1,fid)
+			copyfid=c:GetFieldID()
+			c:RegisterFlagEffect(7841112,RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END,0,1,copyfid)
 		end
 	end
-	if elast ~= nil then
-		g:KeepAlive()
-		local e_reset=Effect.CreateEffect(e:GetHandler())
-		e_reset:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-		e_reset:SetCode(EVENT_PHASE+PHASE_END)
-		e_reset:SetReset(RESET_PHASE+PHASE_END)
-		e_reset:SetCountLimit(1)
-		e_reset:SetLabel(fid)
-		e_reset:SetLabelObject(elast)
-		e_reset:SetCondition(c7841112.descon)
-		e_reset:SetOperation(c7841112.rstop)
-		Duel.RegisterEffect(e_reset,tp)
+	if copyfid then
+		-- Core owns copied effect expiry; this hook only releases target
+		-- negation and preserves the existing source-copy notification.
+		local function collect(h)
+			return aux.EP.CardEffects(h,h:GetLabelObject(),{EFFECT_DISABLE_EFFECT,EFFECT_DISABLE},
+				function(tc) return tc:IsLocation(LOCATION_MZONE) and tc:IsFaceup() end)
+		end
+		local function copied(h)
+			local src=h:GetHandler()
+			return src:IsLocation(LOCATION_MZONE) and src:IsFaceup()
+				and src:GetFieldID()==copyfid and src:GetFlagEffectLabel(7841112)==copyfid
+		end
+		local hook=aux.EP.NewPhase(c,{
+			reset=RESET_PHASE+PHASE_END, property=0, description=1162, labels={token or 0}, card=tc,
+			condition=function(h) return copied(h) or #collect(h)>0 end,
+			operation=function(h,p)
+				local copied_active=copied(h)
+				local n=aux.EP.ResetEffects(collect(h))
+				if copied_active or n>0 then aux.EP.Hint(h,p) end
+			end
+		})
+		aux.EP.RegisterPhase(hook,tp)
 	end
 end
 function c7841112.alop(e,tp,eg,ep,ev,re,r,rp)
@@ -162,43 +160,5 @@ function c7841112.spop(e,tp,eg,ep,ev,re,r,rp)
 	if c:IsRelateToEffect(e) and c:IsExtraDeckMonster() and Duel.SendtoDeck(c,nil,SEQ_DECKTOP,REASON_EFFECT)~=0
 		and c:IsLocation(LOCATION_EXTRA) and tc and tc:IsRelateToEffect(e) then
 		Duel.SpecialSummon(tc,0,tp,tp,false,false,POS_FACEUP)
-	end
-end
-function c7841112.desfilter(c,fid)
-	return c:GetFlagEffectLabel(7841112)==fid
-end
-
-function c7841112.descon(e,tp,eg,ep,ev,re,r,rp)
-	local g = e:GetLabelObject()
-	while g:GetLabel() ~= 0 do
-		g = g:GetLabelObject()
-	end
-	g = g:GetLabelObject()
-	if not g:IsExists(c7841112.desfilter,1,nil,e:GetLabel()) then
-		g:DeleteGroup()
-		e:Reset()
-		return false
-	else return true end
-end
-
-function c7841112.rstop(e,tp,eg,ep,ev,re,r,rp)
-	local sg = e:GetLabelObject()
-	while sg:GetLabel() ~= 0 do
-		sg = sg:GetLabelObject()
-	end
-	sg = sg:GetLabelObject()
-	local dg=sg:Filter(c7841112.desfilter,nil,e:GetLabel())
-	sg:DeleteGroup()
-	if dg:GetCount()>0 then
-		local ecur = e:GetLabelObject()
-		local elast = nil
-		while ecur:GetLabel() ~= 0 do
-			elast = ecur
-			ecur = ecur:GetLabelObject()
-			elast:Reset()
-		end
-		ecur:Reset()
-		Duel.HintSelection(Group.FromCards(c))
-		Duel.Hint(HINT_OPSELECTED,1-tp,1162)
 	end
 end
