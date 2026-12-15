@@ -8,13 +8,23 @@ function c80402389.initial_effect(c)
 	--trigger
 	local e3=Effect.CreateEffect(c)
 	e3:SetCategory(CATEGORY_TOHAND+CATEGORY_SEARCH)
-	e3:SetDescription(aux.Stringid(80402389,0))
 	e3:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_TRIGGER_O)
 	e3:SetRange(LOCATION_SZONE)
 	e3:SetProperty(EFFECT_FLAG_DAMAGE_STEP+EFFECT_FLAG_EVENT_PLAYER)
 	e3:SetCode(EVENT_CUSTOM+80402389)
+	e3:SetCondition(c80402389.levelcon)
 	e3:SetTarget(c80402389.target)
 	e3:SetOperation(c80402389.operation)
+	-- v4: str1 is the generic fallback; str2..str13 are levels 1..12.
+	-- The same custom event and event player are preserved for every destroyed monster.
+	for lv=1,12 do
+		local el=e3:Clone()
+		el:SetLabel(lv)
+		el:SetDescription(aux.Stringid(80402389,lv))
+		c:RegisterEffect(el)
+	end
+	e3:SetLabel(0)
+	e3:SetDescription(aux.Stringid(80402389,0))
 	c:RegisterEffect(e3)
 	if not c80402389.global_check then
 		c80402389.global_check=true
@@ -43,6 +53,10 @@ function c80402389.check(e,tp,eg,ep,ev,re,r,rp)
 		end
 		tc=eg:GetNext()
 	end
+end
+function c80402389.levelcon(e,tp,eg,ep,ev,re,r,rp)
+	local lv=e:GetLabel()
+	return lv==ev or (lv==0 and (ev<1 or ev>12))
 end
 function c80402389.filter(c,lv)
 	return c:IsRace(RACE_INSECT) and c:IsLevel(lv) and c:IsAbleToHand()
