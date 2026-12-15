@@ -32,12 +32,6 @@ function c73574678.operation(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetCode(EFFECT_UPDATE_ATTACK)
 		e1:SetValue(-500)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
-		local token=aux.EP.RegisterCard(tc,e1,false)
-		if token and not tc:IsImmuneToEffect(e) then
-			aux.EP.ScheduleSingle(e:GetHandler(),tp,tc,token,{EFFECT_UPDATE_ATTACK},{
-				reset=RESET_PHASE+PHASE_END, description=1162,
-				valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end
-			})
-		end
+		tc:RegisterEffect(e1)
 	end
 end
