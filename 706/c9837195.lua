@@ -43,45 +43,16 @@ function c9837195.operation(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetType(EFFECT_TYPE_SINGLE)
 		e1:SetCode(EFFECT_DISABLE)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
-		if not tc:RegisterEffect(e1) then return end
-		e1:SetLabel(e1:GetFieldID())
+		local token=aux.EP.RegisterCard(tc,e1,false)
+		if not token then return end
 		local e2=Effect.CreateEffect(e:GetHandler())
 		e2:SetType(EFFECT_TYPE_SINGLE)
 		e2:SetCode(EFFECT_DISABLE_EFFECT)
 		e2:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
-		if tc:RegisterEffect(e2) then e2:SetLabel(e1:GetLabel()) end
-		local e_reset=Effect.CreateEffect(e:GetHandler())
-		e_reset:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-		e_reset:SetCode(EVENT_PHASE+PHASE_END)
-		e_reset:SetReset(RESET_PHASE+PHASE_END)
-		e_reset:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
-		e_reset:SetCountLimit(1)
-		e_reset:SetLabelObject(tc)
-		e_reset:SetLabel(e1:GetLabel())
-		e_reset:SetCondition(c9837195.rstcon)
-		e_reset:SetOperation(c9837195.rstop)
-		Duel.RegisterEffect(e_reset,tp)
+		aux.EP.RegisterCard(tc,e2,false,token)
+		aux.EP.ScheduleSingle(e:GetHandler(),tp,tc,token,{EFFECT_DISABLE,EFFECT_DISABLE_EFFECT},{
+			reset=RESET_PHASE+PHASE_END, description=0,
+			valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end
+		})
 	end
-end
-
-function c9837195.epeffects(e)
-	local tc=e:GetLabelObject()
-	local t={}
-	if not tc or not (tc:IsLocation(LOCATION_MZONE) and tc:IsFaceup()) then return t end
-	for _,code in ipairs({EFFECT_DISABLE,EFFECT_DISABLE_EFFECT}) do
-		for _,te in ipairs({tc:IsHasEffect(code)}) do
-			if te:GetOwner()==e:GetOwner() and te:GetLabel()==e:GetLabel() then t[#t+1]=te end
-		end
-	end
-	return t
-end
-function c9837195.rstcon(e,tp,eg,ep,ev,re,r,rp)
-	return #c9837195.epeffects(e)>0
-end
-function c9837195.rstop(e,tp,eg,ep,ev,re,r,rp)
-	local t=c9837195.epeffects(e)
-	if #t==0 then return end
-	for _,te in ipairs(t) do te:Reset() end
-	Duel.HintSelection(Group.FromCards(e:GetHandler()))
-	Duel.Hint(HINT_OPSELECTED,1-tp,1162)
 end

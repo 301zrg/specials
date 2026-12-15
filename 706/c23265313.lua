@@ -24,16 +24,14 @@ function c23265313.activate(e,tp,eg,ep,ev,re,r,rp)
 	e2:SetLabel(fid)
 	local hg=Duel.GetFieldGroup(tp,LOCATION_HAND,0):Filter(Card.IsLevelAbove,nil,1)
 	for tc in aux.Next(hg) do c23265313.apply(c,tc,fid) end
-	local re=Effect.CreateEffect(c)
-	re:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-	re:SetCode(EVENT_PHASE+PHASE_END)
-	re:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
-	re:SetReset(RESET_PHASE+PHASE_END)
-	re:SetCountLimit(1)
-	re:SetLabel(fid)
+	-- The two field-only listeners share the same natural expiry and have
+	-- no independent removal path. Keep the event-listener handle local here.
+	local re=aux.EP.NewPhase(c,{
+		reset=RESET_PHASE+PHASE_END, description=0, labels={fid},
+		operation=c23265313.epop
+	})
 	re:SetLabelObject(e2)
-	re:SetOperation(c23265313.epop)
-	Duel.RegisterEffect(re,tp)
+	aux.EP.RegisterPhase(re,tp)
 end
 function c23265313.apply(c,tc,fid)
 	local e1=Effect.CreateEffect(c)
@@ -41,8 +39,7 @@ function c23265313.apply(c,tc,fid)
 	e1:SetCode(EFFECT_UPDATE_LEVEL)
 	e1:SetValue(-2)
 	e1:SetReset(RESET_EVENT+RESETS_STANDARD-RESET_TOFIELD+RESET_PHASE+PHASE_END)
-	e1:SetLabel(fid)
-	tc:RegisterEffect(e1)
+	aux.EP.RegisterCard(tc,e1,false,fid,true)
 end
 function c23265313.hlvfilter(c,tp)
 	return c:IsLevelAbove(1) and c:IsControler(tp)
@@ -53,15 +50,9 @@ function c23265313.hlvop(e,tp,eg,ep,ev,re,r,rp)
 end
 function c23265313.epop(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.GetFieldGroup(tp,LOCATION_HAND+LOCATION_MZONE,LOCATION_HAND+LOCATION_MZONE)
-	local t={}
-	for tc in aux.Next(g) do
-		for _,te in ipairs({tc:IsHasEffect(EFFECT_UPDATE_LEVEL)}) do
-			if te:GetOwner()==e:GetOwner() and te:GetLabel()==e:GetLabel() then t[#t+1]=te end
-		end
-	end
+	local t=aux.EP.GroupEffects(e,g,{EFFECT_UPDATE_LEVEL})
 	-- Stop affecting future draws in the same EP too, even if no monster remains.
 	e:GetLabelObject():Reset()
-	for _,te in ipairs(t) do te:Reset() end
-	Duel.HintSelection(Group.FromCards(e:GetHandler()))
-	Duel.Hint(HINT_OPSELECTED,1-tp,1162)
+	aux.EP.ResetEffects(t)
+	aux.EP.Hint(e,tp)
 end

@@ -53,20 +53,9 @@ function c4290468.atkop(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 		e1:SetValue(math.ceil(tc:GetAttack()/2))
 
-		tc:RegisterEffect(e1)
-		e1:SetLabel(e1:GetFieldID())
-		if not tc:IsImmuneToEffect(e) then
-			local e_reset=Effect.CreateEffect(e:GetHandler())
-			e_reset:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-			e_reset:SetCode(EVENT_PHASE+PHASE_END)
-			e_reset:SetReset(RESET_PHASE+PHASE_END)
-			e_reset:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
-			e_reset:SetCountLimit(1)
-			e_reset:SetLabel(e1:GetLabel())
-			e_reset:SetLabelObject(tc)
-			e_reset:SetCondition(c4290468.rstcon)
-			e_reset:SetOperation(c4290468.rstop)
-			Duel.RegisterEffect(e_reset,tp)
+		local token=aux.EP.RegisterCard(tc,e1,false)
+		if token and not tc:IsImmuneToEffect(e) then
+			c4290468.schedule(e,tp,tc,token)
 		end
 	end
 end
@@ -91,8 +80,7 @@ function c4290468.daop(e,tp,eg,ep,ev,re,r,rp)
 	e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 	e1:SetValue(math.ceil(c:GetAttack()/2))
 
-	c:RegisterEffect(e1)
-	e1:SetLabel(e1:GetFieldID())
+	local token=aux.EP.RegisterCard(c,e1,false)
 	local e2=Effect.CreateEffect(c)
 	e2:SetType(EFFECT_TYPE_SINGLE)
 	e2:SetCode(EFFECT_EXTRA_ATTACK)
@@ -101,42 +89,14 @@ function c4290468.daop(e,tp,eg,ep,ev,re,r,rp)
 	e2:SetValue(1)
 
 	c:RegisterEffect(e2)
-	if not c:IsImmuneToEffect(e) then
-		local e_reset=Effect.CreateEffect(e:GetHandler())
-		e_reset:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-		e_reset:SetCode(EVENT_PHASE+PHASE_END)
-		e_reset:SetReset(RESET_PHASE+PHASE_END)
-		e_reset:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
-		e_reset:SetCountLimit(1)
-		e_reset:SetLabel(e1:GetLabel())
-		e_reset:SetLabelObject(c)
-		e_reset:SetCondition(c4290468.rstcon)
-		e_reset:SetOperation(c4290468.rstop)
-		Duel.RegisterEffect(e_reset,tp)
+	if token and not c:IsImmuneToEffect(e) then
+		c4290468.schedule(e,tp,c,token)
 	end
 end
 
-function c4290468.rstcon(e,tp,eg,ep,ev,re,r,rp)
-	local tc=e:GetLabelObject()
-	if not tc or not ((tc:IsLocation(LOCATION_MZONE) and tc:IsFaceup())) then return false end
-	return #c4290468.reseteffects(e,tc)>0
-end
-function c4290468.reseteffects(e,tc)
-	local t={}
-	for _,code in ipairs({EFFECT_SET_ATTACK_FINAL}) do
-		for _,te in ipairs({tc:IsHasEffect(code)}) do
-			if te:GetOwner()==e:GetOwner() and te:GetLabel()==e:GetLabel() then
-				t[#t+1]=te
-			end
-		end
-	end
-	return t
-end
-function c4290468.rstop(e,tp,eg,ep,ev,re,r,rp)
-	local tc=e:GetLabelObject()
-	local t=c4290468.reseteffects(e,tc)
-	if #t==0 then return end
-	for _,te in ipairs(t) do te:Reset() end
-	Duel.HintSelection(Group.FromCards(e:GetHandler()))
-	Duel.Hint(HINT_OPSELECTED,1-tp,1162)
+function c4290468.schedule(e,tp,tc,token)
+	aux.EP.ScheduleSingle(e:GetHandler(),tp,tc,token,{EFFECT_SET_ATTACK_FINAL},{
+		reset=RESET_PHASE+PHASE_END, description=0,
+		valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end
+	})
 end

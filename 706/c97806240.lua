@@ -21,31 +21,19 @@ function c97806240.activate(e,tp,eg,ep,ev,re,r,rp)
 	e1:SetValue(c97806240.aclimit)
 	e1:SetReset(RESET_PHASE+PHASE_END)
 	Duel.RegisterEffect(e1,tp)
-	c97806240.epregister(e,tp,e1,1)
+	local token=e1:GetFieldID()
+	e1:SetLabel(token)
+	local hook=aux.EP.NewPhase(e:GetHandler(),{
+		reset=RESET_PHASE+PHASE_END, description=0, labels={token},
+		condition=function(h) return #aux.EP.PlayerEffects(h,{0,1},{EFFECT_CANNOT_ACTIVATE})>0 end,
+		operation=function(h,p)
+			if aux.EP.ResetEffects(aux.EP.PlayerEffects(h,{0,1},{EFFECT_CANNOT_ACTIVATE}))>0 then
+				aux.EP.Hint(h,p)
+			end
+		end
+	})
+	aux.EP.RegisterPhase(hook,tp)
 end
 function c97806240.aclimit(e,re,tp)
 	return re:IsHasType(EFFECT_TYPE_ACTIVATE) and re:IsActiveType(TYPE_TRAP)
-end
-
-function c97806240.epregister(e,tp,e1,ct)
-	local re=Effect.CreateEffect(e:GetHandler())
-	re:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-	re:SetCode(EVENT_PHASE+PHASE_END)
-	re:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
-	re:SetReset(RESET_PHASE+PHASE_END,ct)
-	re:SetCountLimit(1)
-	re:SetLabel(Duel.GetTurnCount()+ct-1)
-	re:SetLabelObject(e1)
-	re:SetCondition(c97806240.epcon)
-	re:SetOperation(c97806240.epop)
-	Duel.RegisterEffect(re,tp)
-end
-function c97806240.epcon(e,tp,eg,ep,ev,re,r,rp)
-	return Duel.GetTurnCount()>=e:GetLabel()
-end
-function c97806240.epop(e,tp,eg,ep,ev,re,r,rp)
-	local te=e:GetLabelObject()
-	te:Reset()
-	Duel.HintSelection(Group.FromCards(e:GetHandler()))
-	Duel.Hint(HINT_OPSELECTED,1-tp,1162)
 end

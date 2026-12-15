@@ -41,33 +41,26 @@ function c73061465.operation(e,tp,eg,ep,ev,re,r,rp)
 	e1:SetTargetRange(1,1)
 	e1:SetValue(c73061465.tgval)
 	e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END,3)
-	c:RegisterEffect(e1)
-	c73061465.epregister(e,tp,e1)
+	local token=aux.EP.RegisterCard(c,e1,false)
+	if token then c73061465.epregister(e,tp,token) end
 end
 function c73061465.tgval(e,re,rp)
 	return re:IsActiveType(TYPE_SPELL) and re:IsHasType(EFFECT_TYPE_ACTIVATE)
 end
 
-function c73061465.epregister(e,tp,te)
+function c73061465.epregister(e,tp,token)
 	local c=e:GetHandler()
-	local re=Effect.CreateEffect(c)
-	re:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-	re:SetCode(EVENT_PHASE+PHASE_END)
-	re:SetRange(LOCATION_MZONE)
-	re:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
-	re:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END,3)
-	re:SetCountLimit(1)
-	re:SetLabel(Duel.GetTurnCount()+2)
-	re:SetLabelObject(te)
-	re:SetCondition(c73061465.epcon)
-	re:SetOperation(c73061465.epop)
-	c:RegisterEffect(re)
-end
-function c73061465.epcon(e,tp,eg,ep,ev,re,r,rp)
-	return Duel.GetTurnCount()>=e:GetLabel()
-end
-function c73061465.epop(e,tp,eg,ep,ev,re,r,rp)
-	e:GetLabelObject():Reset()
-	Duel.HintSelection(Group.FromCards(e:GetHandler()))
-	Duel.Hint(HINT_OPSELECTED,1-tp,1162)
+	local hook=aux.EP.NewPhase(c,{
+		reset=RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END, count=3,
+		range=LOCATION_MZONE, description=0, labels={token,Duel.GetTurnCount()+2},
+		condition=function(h)
+			local _,turn=h:GetLabel()
+			return Duel.GetTurnCount()>=turn
+		end,
+		operation=function(h,p)
+			local t=aux.EP.PlayerEffects(h,{0,1},{EFFECT_CANNOT_ACTIVATE})
+			if aux.EP.ResetEffects(t)>0 then aux.EP.Hint(h,p) end
+		end
+	})
+	aux.EP.RegisterPhase(hook,tp,c)
 end
