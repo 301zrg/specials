@@ -25,24 +25,17 @@ function c40350910.infilter(e,c)
 end
 
 function c40350910.epregister(e,tp,e1,ct)
-	local re=Effect.CreateEffect(e:GetHandler())
-	re:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-	re:SetCode(EVENT_PHASE+PHASE_END)
-	re:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
-	re:SetReset(RESET_PHASE+PHASE_END,ct)
-	re:SetCountLimit(1)
-	re:SetLabel(Duel.GetTurnCount()+ct-1)
-	re:SetLabelObject(e1)
-	re:SetCondition(c40350910.epcon)
-	re:SetOperation(c40350910.epop)
-	Duel.RegisterEffect(re,tp)
+	-- Field-only aura and hook share exactly the same natural expiry.
+	local hook=aux.EP.NewPhase(e:GetHandler(),{
+		reset=RESET_PHASE+PHASE_END, count=ct, description=0,
+		labels={Duel.GetTurnCount()+ct-1}, condition=c40350910.epcon,
+		operation=function(h,p)
+			aux.EP.ResetEffects({e1})
+			aux.EP.Hint(h,p)
+		end
+	})
+	aux.EP.RegisterPhase(hook,tp)
 end
 function c40350910.epcon(e,tp,eg,ep,ev,re,r,rp)
 	return Duel.GetTurnCount()>=e:GetLabel()
-end
-function c40350910.epop(e,tp,eg,ep,ev,re,r,rp)
-	local te=e:GetLabelObject()
-	te:Reset()
-	Duel.HintSelection(Group.FromCards(e:GetHandler()))
-	Duel.Hint(HINT_OPSELECTED,1-tp,1162)
 end
