@@ -1,7 +1,6 @@
 --????????
 ---@param c Card
 function c75198893.initial_effect(c)
-	local elast = nil
 	--copy
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(75198893,0))
@@ -12,8 +11,6 @@ function c75198893.initial_effect(c)
 	e1:SetRange(LOCATION_MZONE)
 	e1:SetTarget(c75198893.target)
 	e1:SetOperation(c75198893.operation)
-	e1:SetLabelObject(elast)
-	elast=e1
 	c:RegisterEffect(e1)
 end
 function c75198893.filter(c)
@@ -26,7 +23,7 @@ function c75198893.target(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
 	Duel.SelectTarget(tp,c75198893.filter,tp,0,LOCATION_REMOVED,1,1,nil)
 end
 function c75198893.operation(e,tp,eg,ep,ev,re,r,rp)
-	local elast = nil
+	local token=nil
 	local c=e:GetHandler()
 	local tc=Duel.GetFirstTarget()
 	if c:IsRelateToEffect(e) and c:IsFaceup() and tc:IsRelateToEffect(e) then
@@ -41,33 +38,23 @@ function c75198893.operation(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetCode(EFFECT_CHANGE_CODE)
 		e1:SetValue(code)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
-		e1:SetLabelObject(elast)
-		elast=e1
-		c:RegisterEffect(e1)
+		token=aux.EP.RegisterCard(c,e1,false,token,true) or token
 		local e2=e1:Clone()
 		e2:SetCode(EFFECT_SET_ATTACK_FINAL)
 		e2:SetValue(ba)
-		e2:SetLabelObject(elast)
-		elast=e2
-		c:RegisterEffect(e2)
+		token=aux.EP.RegisterCard(c,e2,false,token,true) or token
 		local e3=e1:Clone()
 		e3:SetCode(EFFECT_SET_DEFENSE_FINAL)
 		e3:SetValue(bd)
-		e3:SetLabelObject(elast)
-		elast=e3
-		c:RegisterEffect(e3)
+		token=aux.EP.RegisterCard(c,e3,false,token,true) or token
 		local e4=e1:Clone()
 		e4:SetCode(EFFECT_CHANGE_ATTRIBUTE)
 		e4:SetValue(at)
-		e4:SetLabelObject(elast)
-		elast=e4
-		c:RegisterEffect(e4)
+		token=aux.EP.RegisterCard(c,e4,false,token,true) or token
 		local e5=e1:Clone()
 		e5:SetCode(EFFECT_CHANGE_LEVEL)
 		e5:SetValue(lv)
-		e5:SetLabelObject(elast)
-		elast=e5
-		c:RegisterEffect(e5)
+		token=aux.EP.RegisterCard(c,e5,false,token,true) or token
 		--leave redir
 		local e6=Effect.CreateEffect(c)
 		e6:SetType(EFFECT_TYPE_SINGLE)
@@ -75,39 +62,12 @@ function c75198893.operation(e,tp,eg,ep,ev,re,r,rp)
 		e6:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
 		e6:SetReset(RESET_EVENT+RESETS_REDIRECT+RESET_PHASE+PHASE_END)
 		e6:SetValue(LOCATION_REMOVED)
-		e6:SetLabelObject(elast)
-		elast=e6
-		c:RegisterEffect(e6)
-		if not c:IsImmuneToEffect(e) then
-			local e_reset=Effect.CreateEffect(e:GetHandler())
-			e_reset:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-			e_reset:SetCode(EVENT_PHASE+PHASE_END)
-			e_reset:SetReset(RESET_PHASE+PHASE_END)
-			e_reset:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
-			e_reset:SetCountLimit(1)
-			e_reset:SetLabelObject(elast)
-			e_reset:SetCondition(c75198893.rstcon)
-			e_reset:SetOperation(c75198893.rstop)
-			Duel.RegisterEffect(e_reset,tp)
+		token=aux.EP.RegisterCard(c,e6,false,token,true) or token
+		if token and not c:IsImmuneToEffect(e) then
+			aux.EP.ScheduleSingle(e:GetHandler(),tp,c,token,{EFFECT_LEAVE_FIELD_REDIRECT,EFFECT_CHANGE_LEVEL,EFFECT_CHANGE_ATTRIBUTE,EFFECT_SET_DEFENSE_FINAL,EFFECT_SET_ATTACK_FINAL,EFFECT_CHANGE_CODE},{
+				reset=RESET_PHASE+PHASE_END, description=0,
+				valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end
+			})
 		end
 	end
-end
-
-function c75198893.rstcon(e,tp,eg,ep,ev,re,r,rp)
-    local ecur = e:GetLabelObject()
-    local tc = ecur:GetHandler()
-    return tc:GetLocation() == LOCATION_MZONE and tc:GetPosition()&POS_FACEUP ~= 0
-end
-function c75198893.rstop(e,tp,eg,ep,ev,re,r,rp)
-    local c=e:GetHandler()
-	local ecur = e:GetLabelObject()
-	local tc = ecur:GetHandler()
-	local elast = nil
-	while ecur do
-		elast = ecur
-		ecur = ecur:GetLabelObject()
-		elast:Reset()
-	end
-    Duel.HintSelection(Group.FromCards(c))
-    Duel.Hint(HINT_OPSELECTED,1-tp,1162)
 end

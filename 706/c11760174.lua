@@ -19,7 +19,6 @@ function c11760174.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return Duel.GetFlagEffect(tp,11760174)==0 end
 end
 function c11760174.operation(e,tp,eg,ep,ev,re,r,rp)
-	local elast = nil
 	local e1=Effect.CreateEffect(e:GetHandler())
 	e1:SetType(EFFECT_TYPE_FIELD)
 	e1:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
@@ -27,31 +26,17 @@ function c11760174.operation(e,tp,eg,ep,ev,re,r,rp)
 	e1:SetTargetRange(1,1)
 	e1:SetValue(c11760174.aclimit)
 	e1:SetReset(RESET_PHASE+PHASE_END)
-	e1:SetLabelObject(elast)
-	elast=e1
 	Duel.RegisterEffect(e1,tp)
 	Duel.RegisterFlagEffect(tp,11760174,RESET_PHASE+PHASE_END,0,1)
-	local e2=Effect.CreateEffect(e:GetHandler())
-	e2:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-	e2:SetCode(EVENT_PHASE+PHASE_END)
-	e2:SetReset(RESET_PHASE+PHASE_END)
-	e2:SetCountLimit(1)
-	e2:SetLabelObject(elast)
-	e2:SetOperation(c11760174.rstop)
-	Duel.RegisterEffect(e2,tp)
+	local hook=aux.EP.NewPhase(e:GetHandler(),{
+		reset=RESET_PHASE+PHASE_END, property=0, description=0,
+		operation=function(h,p)
+			aux.EP.ResetEffects({e1})
+			aux.EP.Hint(h,p)
+		end
+	})
+	aux.EP.RegisterPhase(hook,tp)
 end
 function c11760174.aclimit(e,re,tp)
 	return re:IsActiveType(TYPE_SPELL+TYPE_TRAP)
-end
-function c11760174.rstop(e,tp,eg,ep,ev,re,r,rp)
-    local c=e:GetHandler()
-	local ecur = e:GetLabelObject()
-	local elast = nil
-	while ecur do
-		elast = ecur
-		ecur = ecur:GetLabelObject()
-		elast:Reset()
-	end
-    Duel.HintSelection(Group.FromCards(c))
-    Duel.Hint(HINT_OPSELECTED,1-tp,1162)
 end

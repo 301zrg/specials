@@ -1,7 +1,6 @@
 --怨念の魂 業火
 ---@param c Card
 function c23116808.initial_effect(c)
-	local elast = nil
 	--special summon
 	local e1=Effect.CreateEffect(c)
 	e1:SetType(EFFECT_TYPE_FIELD)
@@ -10,8 +9,6 @@ function c23116808.initial_effect(c)
 	e1:SetRange(LOCATION_HAND)
 	e1:SetCondition(c23116808.spcon)
 	e1:SetValue(SUMMON_VALUE_SELF)
-	e1:SetLabelObject(elast)
-	elast=e1
 	c:RegisterEffect(e1)
 	--destroy
 	local e2=Effect.CreateEffect(c)
@@ -23,8 +20,6 @@ function c23116808.initial_effect(c)
 	e2:SetCondition(c23116808.descon)
 	e2:SetTarget(c23116808.destg)
 	e2:SetOperation(c23116808.desop)
-	e2:SetLabelObject(elast)
-	elast=e2
 	c:RegisterEffect(e2)
 	--token
 	local e3=Effect.CreateEffect(c)
@@ -37,8 +32,6 @@ function c23116808.initial_effect(c)
 	e3:SetCondition(c23116808.tkcon)
 	e3:SetTarget(c23116808.tktg)
 	e3:SetOperation(c23116808.tkop)
-	e3:SetLabelObject(elast)
-	elast=e3
 	c:RegisterEffect(e3)
 	--token
 	local e4=Effect.CreateEffect(c)
@@ -48,8 +41,6 @@ function c23116808.initial_effect(c)
 	e4:SetRange(LOCATION_MZONE)
 	e4:SetCost(c23116808.atkcost)
 	e4:SetOperation(c23116808.atkop)
-	e4:SetLabelObject(elast)
-	elast=e4
 	c:RegisterEffect(e4)
 end
 function c23116808.spfilter(c)
@@ -99,7 +90,6 @@ function c23116808.atkcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	Duel.Release(g,REASON_COST)
 end
 function c23116808.atkop(e,tp,eg,ep,ev,re,r,rp)
-	local elast = nil
 	local c=e:GetHandler()
 	if c:IsFaceup() and c:IsRelateToEffect(e) then
 		local e1=Effect.CreateEffect(c)
@@ -107,33 +97,12 @@ function c23116808.atkop(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetCode(EFFECT_UPDATE_ATTACK)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 		e1:SetValue(500)
-		e1:SetLabelObject(elast)
-		elast=e1
-		c:RegisterEffect(e1)
-		if not c:IsImmuneToEffect(e) then
-			local e_reset=Effect.CreateEffect(e:GetHandler())
-			e_reset:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-			e_reset:SetCode(EVENT_PHASE+PHASE_END)
-			e_reset:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
-			e_reset:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
-			e_reset:SetCountLimit(1)
-			e_reset:SetLabelObject(elast)
-			e_reset:SetRange(LOCATION_MZONE)
-			e_reset:SetOperation(c23116808.rstop)
-			c:RegisterEffect(e_reset)
+		local token=aux.EP.RegisterCard(c,e1,false)
+		if token and not c:IsImmuneToEffect(e) then
+			aux.EP.ScheduleSingle(e:GetHandler(),tp,c,token,{EFFECT_UPDATE_ATTACK},{
+				reset=RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END, description=0, hostCard=c, range=LOCATION_MZONE,
+				valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end
+			})
 		end
 	end
-end
-
-function c23116808.rstop(e,tp,eg,ep,ev,re,r,rp)
-    local c=e:GetHandler()
-	local ecur = e:GetLabelObject()
-	local elast = nil
-	while ecur do
-		elast = ecur
-		ecur = ecur:GetLabelObject()
-		elast:Reset()
-	end
-    Duel.HintSelection(Group.FromCards(c))
-    Duel.Hint(HINT_OPSELECTED,1-tp,1162)
 end

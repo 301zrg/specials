@@ -54,92 +54,30 @@ function c30604579.distg(e,tp,eg,ep,ev,re,r,rp,chk)
 end
 function c30604579.disop(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.GetMatchingGroup(Card.IsFaceup,tp,0,LOCATION_MZONE,nil)
-	-- 新增变量声明
-	local fid=e:GetHandler():GetFieldID()
-	local elast = nil
-	local count = 0
-	local tc=g:GetFirst()
 	local c=e:GetHandler()
-	while tc do
+	local token=nil
+	for tc in aux.Next(g) do
 		if not tc:IsImmuneToEffect(e) then
 			local e1=Effect.CreateEffect(c)
 			e1:SetType(EFFECT_TYPE_SINGLE)
 			e1:SetCode(EFFECT_DISABLE)
 			e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
-			-- RegisterEffect前插入
-			e1:SetLabelObject(elast or g)
-			elast = e1
-			e1:SetLabel(count)
-			count = count + 1
-			tc:RegisterEffect(e1)
-			local e2=Effect.CreateEffect(c)
-			e2:SetType(EFFECT_TYPE_SINGLE)
+			token=aux.EP.RegisterCard(tc,e1,false,token,true) or token
+			local e2=e1:Clone()
 			e2:SetCode(EFFECT_DISABLE_EFFECT)
-			e2:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
-			e2:SetLabelObject(elast or g)
-			elast = e2
-			e2:SetLabel(count)
-			count = count + 1
-			tc:RegisterEffect(e2)
-			-- 最后一个RegisterEffect后插入FlagEffect
-			tc:RegisterFlagEffect(30604579,RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END,0,1,fid)
+			token=aux.EP.RegisterCard(tc,e2,false,token,true) or token
 		end
-		tc=g:GetNext()
 	end
-	-- while循环后插入e_reset相关代码
-	if elast ~= nil then
-		g:KeepAlive()
-		local e_reset=Effect.CreateEffect(e:GetHandler())
-		e_reset:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-		e_reset:SetCode(EVENT_PHASE+PHASE_END)
-		e_reset:SetReset(RESET_PHASE+PHASE_END)
-		e_reset:SetCountLimit(1)
-		e_reset:SetLabel(fid)
-		e_reset:SetLabelObject(elast)
-		e_reset:SetCondition(c30604579.descon)
-		e_reset:SetOperation(c30604579.rstop)
-		Duel.RegisterEffect(e_reset,tp)
+	if token then
+		aux.EP.ScheduleGroup(c,tp,token,{EFFECT_DISABLE_EFFECT,EFFECT_DISABLE},{
+			reset=RESET_PHASE+PHASE_END, property=0, description=0,
+			cards=function(p) return Duel.GetMatchingGroup(Card.IsFaceup,p,LOCATION_MZONE,LOCATION_MZONE,nil) end
+		})
 	end
 end
 
-function c30604579.desfilter(c,fid)
-	return c:GetFlagEffectLabel(30604579)==fid
-end
 
-function c30604579.descon(e,tp,eg,ep,ev,re,r,rp)
-	local g = e:GetLabelObject()
-	while g:GetLabel() ~= 0 do
-		g = g:GetLabelObject()
-	end
-	g = g:GetLabelObject()
-	if not g:IsExists(c30604579.desfilter,1,nil,e:GetLabel()) then
-		g:DeleteGroup()
-		e:Reset()
-		return false
-	else return true end
-end
 
-function c30604579.rstop(e,tp,eg,ep,ev,re,r,rp)
-	local sg = e:GetLabelObject()
-	while sg:GetLabel() ~= 0 do
-		sg = sg:GetLabelObject()
-	end
-	sg = sg:GetLabelObject()
-	local dg=sg:Filter(c30604579.desfilter,nil,e:GetLabel())
-	sg:DeleteGroup()
-	if dg:GetCount()>0 then
-		local ecur = e:GetLabelObject()
-		local elast = nil
-		while ecur:GetLabel() ~= 0 do
-			elast = ecur
-			ecur = ecur:GetLabelObject()
-			elast:Reset()
-		end
-		ecur:Reset()
-		Duel.HintSelection(Group.FromCards(e:GetHandler()))
-		Duel.Hint(HINT_OPSELECTED,1-tp,1162)
-	end
-end
 function c30604579.regop(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	local pos=c:GetPreviousPosition()

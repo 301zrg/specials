@@ -37,7 +37,6 @@ function c7811875.target(e,tp,eg,ep,ev,re,r,rp,chk)
 	Duel.SetOperationInfo(0,CATEGORY_DESTROY,g,g:GetCount(),0,0)
 end
 function c7811875.activate(e,tp,eg,ep,ev,re,r,rp)
-	local elast = nil
 	local g=eg:Filter(Card.IsControler,nil,1-tp)
 	Duel.NegateSummon(g)
 	Duel.Destroy(g,REASON_EFFECT)
@@ -47,38 +46,20 @@ function c7811875.activate(e,tp,eg,ep,ev,re,r,rp)
 	e1:SetCode(EFFECT_CANNOT_SPECIAL_SUMMON)
 	e1:SetReset(RESET_PHASE+PHASE_END)
 	e1:SetTargetRange(0,1)
-	e1:SetLabelObject(elast)
-	elast=e1
 	Duel.RegisterEffect(e1,tp)
 	local e2=e1:Clone()
 	e2:SetCode(EFFECT_CANNOT_SUMMON)
-	e2:SetLabelObject(elast)
-	elast=e2
 	Duel.RegisterEffect(e2,tp)
 	local e3=e2:Clone()
 	e3:SetCode(EFFECT_CANNOT_FLIP_SUMMON)
-	e3:SetLabelObject(elast)
-	elast=e3
 	Duel.RegisterEffect(e3,tp)
-	local e_reset=Effect.CreateEffect(e:GetHandler())
-	e_reset:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-	e_reset:SetCode(EVENT_PHASE+PHASE_END)
-	e_reset:SetReset(RESET_PHASE+PHASE_END)
-	e_reset:SetCountLimit(1)
-	e_reset:SetLabelObject(elast)
-	e_reset:SetOperation(c7811875.rstop)
-	Duel.RegisterEffect(e_reset,tp)
+	local hook=aux.EP.NewPhase(e:GetHandler(),{
+		reset=RESET_PHASE+PHASE_END, property=0, description=0,
+		operation=function(h,p)
+			aux.EP.ResetEffects({e3,e2,e1})
+			aux.EP.Hint(h,p)
+		end
+	})
+	aux.EP.RegisterPhase(hook,tp)
 
-end
-function c7811875.rstop(e,tp,eg,ep,ev,re,r,rp)
-    local c=e:GetHandler()
-	local ecur = e:GetLabelObject()
-	local elast = nil
-	while ecur do
-		elast = ecur
-		ecur = ecur:GetLabelObject()
-		elast:Reset()
-	end
-    Duel.HintSelection(Group.FromCards(c))
-    Duel.Hint(HINT_OPSELECTED,1-tp,1162)
 end
