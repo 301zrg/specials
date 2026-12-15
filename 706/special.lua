@@ -2874,6 +2874,8 @@ local EP=Auxiliary.EP
 -- The registration ID is copied into a label; the live FieldID may change.
 function EP.RegisterCard(tc,te,forced,token,labelBefore)
 	local prelabel=token~=nil and labelBefore
+	-- Do not relabel an already registered member on a rejected registration.
+	if prelabel and te:GetHandler() then return nil end
 	if prelabel then te:SetLabel(token) end
 	local id=tc:RegisterEffect(te,forced)
 	if type(id)~="number" or id<=0 then return nil end
