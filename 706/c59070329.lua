@@ -37,7 +37,7 @@ function c59070329.activate(e,tp,eg,ep,ev,re,r,rp)
 	end
 	if token then
 		aux.EP.ScheduleGroup(e:GetHandler(),tp,token,{EFFECT_INDESTRUCTABLE_EFFECT},{
-			reset=RESET_PHASE+PHASE_END, property=0, description=0,
+			reset=RESET_PHASE+PHASE_END, property=0, description=1162,
 			cards=function(p) return Duel.GetMatchingGroup(Card.IsFaceup,p,LOCATION_MZONE,LOCATION_MZONE,nil) end
 		})
 	end

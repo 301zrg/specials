@@ -8,6 +8,7 @@ function c8581705.initial_effect(c)
 	e1:SetRange(LOCATION_MZONE)
 	e1:SetCountLimit(1)
 	e1:SetCondition(c8581705.mtcon)
+	e1:SetDescription(aux.Stringid(8581705,1))
 	e1:SetOperation(c8581705.mtop)
 	c:RegisterEffect(e1)
 	--disable and destroy
@@ -82,6 +83,6 @@ end
 -- 1103: these effects expire inside the End Phase, not at turn cleanup.
 function c8581705.epregister(e,tp,tc,fid)
 	aux.EP.ScheduleSingle(e:GetHandler(),tp,tc,fid,{EFFECT_UPDATE_ATTACK},{
-		reset=RESET_PHASE+PHASE_END, description=0, valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end
+		reset=RESET_PHASE+PHASE_END, description=1162, valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end
 	})
 end

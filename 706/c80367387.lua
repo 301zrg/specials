@@ -10,6 +10,7 @@ function c80367387.initial_effect(c)
 	e1:SetCountLimit(1)
 	e1:SetRange(LOCATION_MZONE)
 	e1:SetCondition(c80367387.mtcon)
+	e1:SetDescription(aux.Stringid(80367387,4))
 	e1:SetOperation(c80367387.mtop)
 	c:RegisterEffect(e1)
 	--chain attack

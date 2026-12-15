@@ -25,7 +25,7 @@ function c95507060.activate(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if g:GetCount()>0 then
 		local hook,fid=aux.EP.BeginGroup(c,tp,{EFFECT_UPDATE_ATTACK},{
-			reset=RESET_PHASE+PHASE_END, description=0,
+			reset=RESET_PHASE+PHASE_END, description=1162,
 			cards=function(p) return Duel.GetMatchingGroup(Card.IsFaceup,p,LOCATION_MZONE,LOCATION_MZONE,nil) end
 		})
 		local success=0
@@ -47,6 +47,7 @@ function c95507060.activate(e,tp,eg,ep,ev,re,r,rp)
 	e2:SetReset(RESET_PHASE+PHASE_END)
 	e2:SetCountLimit(1)
 	e2:SetCondition(c95507060.descon)
+	e2:SetDescription(aux.Stringid(95507060,0))
 	e2:SetOperation(c95507060.desop)
 	Duel.RegisterEffect(e2,tp)
 end

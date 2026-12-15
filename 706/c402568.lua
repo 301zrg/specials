@@ -28,7 +28,7 @@ function c402568.operation(e,tp,eg,ep,ev,re,r,rp)
 	e1:SetReset(RESET_PHASE+PHASE_END)
 	Duel.RegisterEffect(e1,tp)
 	local hook=aux.EP.NewPhase(e:GetHandler(),{
-		reset=RESET_PHASE+PHASE_END, property=0, description=0,
+		reset=RESET_PHASE+PHASE_END, property=0, description=1162,
 		operation=function(h,p)
 			aux.EP.ResetEffects({e1})
 			aux.EP.Hint(h,p)

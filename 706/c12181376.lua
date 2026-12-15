@@ -62,7 +62,7 @@ function c12181376.activate(e,tp,eg,ep,ev,re,r,rp)
 	-- The three field-only auras share the hook's expiry, independent of the
 	-- attack modifier's recipients and whether a Harpie remains on the field.
 	local hook=aux.EP.NewPhase(c,{
-		reset=RESET_PHASE+PHASE_END, property=0, description=0, labels={token or 0},
+		reset=RESET_PHASE+PHASE_END, property=0, description=1162, labels={token or 0},
 		operation=function(h,p)
 			if token then
 				aux.EP.ResetEffects(aux.EP.GroupEffects(h,Duel.GetMatchingGroup(Card.IsFaceup,p,LOCATION_MZONE,LOCATION_MZONE,nil),{EFFECT_SET_ATTACK_FINAL}))

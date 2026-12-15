@@ -25,7 +25,7 @@ function c58015506.epregister(e,tp,te)
 	-- These field-only effects and this hook have identical phase expiry;
 	-- no independent removal path. Keep the handles within this invocation.
 	local hook=aux.EP.NewPhase(e:GetHandler(),{
-		reset=RESET_PHASE+PHASE_END+RESET_OPPO_TURN, description=0, count=2, labels={Duel.GetTurnCount()+(Duel.GetTurnPlayer()==tp and 3 or 2)},
+		reset=RESET_PHASE+PHASE_END+RESET_OPPO_TURN, description=1162, count=2, labels={Duel.GetTurnCount()+(Duel.GetTurnPlayer()==tp and 3 or 2)},
 		condition=c58015506.epcon,
 		operation=function(h,p)
 			aux.EP.ResetEffects({te})

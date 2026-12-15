@@ -48,7 +48,7 @@ function c62784717.coinop(e,tp,eg,ep,ev,re,r,rp)
 	Duel.RegisterEffect(e2,tp)
 	if res~=0 then
 		local hook=aux.EP.NewPhase(e:GetHandler(),{
-			reset=RESET_PHASE+PHASE_END, property=0, description=0,
+			reset=RESET_PHASE+PHASE_END, property=0, description=1162,
 			operation=function(h,p)
 				aux.EP.ResetEffects({e2,e1})
 				aux.EP.Hint(h,p)

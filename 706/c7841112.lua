@@ -116,7 +116,7 @@ function c7841112.disop(e,tp,eg,ep,ev,re,r,rp)
 				and src:GetFieldID()==copyfid and src:GetFlagEffectLabel(7841112)==copyfid
 		end
 		local hook=aux.EP.NewPhase(c,{
-			reset=RESET_PHASE+PHASE_END, property=0, description=0, labels={token or 0}, card=tc,
+			reset=RESET_PHASE+PHASE_END, property=0, description=1162, labels={token or 0}, card=tc,
 			condition=function(h) return copied(h) or #collect(h)>0 end,
 			operation=function(h,p)
 				local copied_active=copied(h)

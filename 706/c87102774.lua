@@ -29,7 +29,7 @@ function c87102774.reccost(e,tp,eg,ep,ev,re,r,rp,chk)
 	e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 	local token=aux.EP.RegisterCard(e:GetHandler(),e1,false)
 	aux.EP.ScheduleSingle(e:GetHandler(),tp,e:GetHandler(),token,{EFFECT_PUBLIC},{
-		reset=RESET_PHASE+PHASE_END, description=0,
+		reset=RESET_PHASE+PHASE_END, description=1162,
 		valid=function(c) return c:IsLocation(LOCATION_HAND) and c:IsPublic() end
 	})
 end

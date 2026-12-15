@@ -82,6 +82,7 @@ function c37630732.activate(e, tp, eg, ep, ev, re, r, rp)
             e2:SetCountLimit(1)
             e2:SetLabel(tc:GetBaseAttack())
             e2:SetReset(RESET_PHASE + PHASE_END)
+            e2:SetDescription(aux.Stringid(37630732,0))
             e2:SetOperation(c37630732.damop)
             Duel.RegisterEffect(e2, tp)
         end

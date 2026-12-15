@@ -73,7 +73,7 @@ function c63612442.operation(e,tp,eg,ep,ev,re,r,rp)
 			return aux.EP.CardEffects(h,h:GetLabelObject(),{markerCode},function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end)
 		end
 		local hook=aux.EP.NewPhase(c,{
-			reset=RESET_PHASE+PHASE_END, description=0, labels={token}, card=c,
+			reset=RESET_PHASE+PHASE_END, description=1162, labels={token}, card=c,
 			condition=function(h) return #collect(h)>0 end,
 			operation=function(h,p)
 				local ms=collect(h)

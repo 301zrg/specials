@@ -30,6 +30,7 @@ function c1965724.initial_effect(c)
 	e4:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
 	e4:SetCountLimit(1)
 	e4:SetCondition(c1965724.atkcon)
+	e4:SetDescription(1162)
 	e4:SetOperation(c1965724.epop)
 	c:RegisterEffect(e4)
 end

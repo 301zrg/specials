@@ -52,7 +52,7 @@ function c73061465.epregister(e,tp,token)
 	local c=e:GetHandler()
 	local hook=aux.EP.NewPhase(c,{
 		reset=RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END, count=3,
-		range=LOCATION_MZONE, description=0, labels={token,Duel.GetTurnCount()+2},
+		range=LOCATION_MZONE, description=1162, labels={token,Duel.GetTurnCount()+2},
 		condition=function(h)
 			local _,turn=h:GetLabel()
 			return Duel.GetTurnCount()>=turn

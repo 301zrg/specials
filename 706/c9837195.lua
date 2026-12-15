@@ -51,7 +51,7 @@ function c9837195.operation(e,tp,eg,ep,ev,re,r,rp)
 		e2:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 		aux.EP.RegisterCard(tc,e2,false,token)
 		aux.EP.ScheduleSingle(e:GetHandler(),tp,tc,token,{EFFECT_DISABLE,EFFECT_DISABLE_EFFECT},{
-			reset=RESET_PHASE+PHASE_END, description=0,
+			reset=RESET_PHASE+PHASE_END, description=1162,
 			valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end
 		})
 	end

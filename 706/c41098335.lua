@@ -17,6 +17,7 @@ function c41098335.initial_effect(c)
 	e2:SetRange(LOCATION_MZONE)
 	e2:SetCountLimit(1)
 	e2:SetCondition(c41098335.retcon)
+	e2:SetDescription(1162)
 	e2:SetOperation(c41098335.retop)
 	c:RegisterEffect(e2)
 end

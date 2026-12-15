@@ -34,7 +34,7 @@ function c84397023.op(e,tp,eg,ep,ev,re,r,rp)
 			Duel.ShuffleHand(tp)
 			if not tc:IsImmuneToEffect(e) then
 				if token then
-					aux.EP.ScheduleSingle(e:GetHandler(),tp,tc,token,{EFFECT_CHANGE_LEVEL},{reset=RESET_PHASE+PHASE_END, description=0, valid=function(c) return c:IsLocation(LOCATION_HAND) or (c:IsLocation(LOCATION_MZONE) and c:IsFaceup()) end})
+					aux.EP.ScheduleSingle(e:GetHandler(),tp,tc,token,{EFFECT_CHANGE_LEVEL},{reset=RESET_PHASE+PHASE_END, description=1162, valid=function(c) return c:IsLocation(LOCATION_HAND) or (c:IsLocation(LOCATION_MZONE) and c:IsFaceup()) end})
 				end
 			end
 		end

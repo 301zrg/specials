@@ -50,7 +50,7 @@ function c56535497.operation(e,tp,eg,ep,ev,re,r,rp)
 	local tc2=(g-tc1):GetFirst()
 	local atk=math.ceil(tc1:GetAttack()/2)
 	local hook,fid=aux.EP.BeginGroup(e:GetHandler(),tp,{EFFECT_SET_ATTACK_FINAL,EFFECT_UPDATE_ATTACK},{
-		reset=RESET_PHASE+PHASE_END, description=0,
+		reset=RESET_PHASE+PHASE_END, description=1162,
 		cards=function(p) return Duel.GetMatchingGroup(Card.IsFaceup,p,LOCATION_MZONE,LOCATION_MZONE,nil) end
 	})
 	if not fid then return end

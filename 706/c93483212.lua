@@ -72,7 +72,7 @@ function c93483212.imop(e,tp,eg,ep,ev,re,r,rp)
 					function(tc) return tc:IsLocation(LOCATION_MZONE) and tc:IsFaceup() end)
 			end
 			local hook=aux.EP.NewPhase(c,{
-				reset=RESET_PHASE+PHASE_END, description=0, labels={token}, card=c,
+				reset=RESET_PHASE+PHASE_END, description=1162, labels={token}, card=c,
 				condition=function(h) return #collect(h)>0 end,
 				operation=function(h,p)
 					local ms=collect(h)

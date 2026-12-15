@@ -39,7 +39,7 @@ function c33972299.operation(e,tp,eg,ep,ev,re,r,rp)
 		local flag=c:RegisterFlagEffect(33972299,RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END,0,1,fid)
 		if not c:IsImmuneToEffect(e) then
 			local hook=aux.EP.NewPhase(c,{
-				reset=RESET_PHASE+PHASE_END, description=0, labels={fid},
+				reset=RESET_PHASE+PHASE_END, description=1162, labels={fid},
 				condition=c33972299.rstcon, operation=c33972299.rstop
 			})
 			hook:SetLabelObject(flag)

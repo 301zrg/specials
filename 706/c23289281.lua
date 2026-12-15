@@ -21,7 +21,7 @@ function c23289281.operaion(e,tp,eg,ep,ev,re,r,rp)
 	local token=aux.EP.RegisterCard(c,e1,true)
 	if token~=nil then
 		aux.EP.ScheduleSingle(e:GetHandler(),tp,c,token,{EFFECT_SET_ATTACK_FINAL},{
-			reset=RESET_PHASE+PHASE_END, description=0,
+			reset=RESET_PHASE+PHASE_END, description=1162,
 			valid=function(tc) return tc:IsLocation(LOCATION_MZONE) and tc:IsFaceup() end
 		})
 	end

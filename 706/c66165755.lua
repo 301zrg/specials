@@ -59,6 +59,7 @@ function c66165755.spop(e,tp,eg,ep,ev,re,r,rp)
 		e3:SetRange(LOCATION_MZONE)
 		e3:SetCode(EVENT_PHASE+PHASE_END)
 		e3:SetCondition(c66165755.rmcon)
+		e3:SetDescription(aux.Stringid(66165755,1))
 		e3:SetOperation(c66165755.rmop)
 		e3:SetReset(RESET_EVENT+RESETS_STANDARD-RESET_TOFIELD)
 		e3:SetCountLimit(1)
@@ -66,7 +67,7 @@ function c66165755.spop(e,tp,eg,ep,ev,re,r,rp)
 		tc:RegisterEffect(e3)
 		if not tc:IsImmuneToEffect(e) then
 			if token then
-				aux.EP.ScheduleSingle(e:GetHandler(),tp,tc,token,{EFFECT_SET_ATTACK},{reset=RESET_PHASE+PHASE_END, description=0, valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end})
+				aux.EP.ScheduleSingle(e:GetHandler(),tp,tc,token,{EFFECT_SET_ATTACK},{reset=RESET_PHASE+PHASE_END, description=1162, valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end})
 			end
 		end
 	end

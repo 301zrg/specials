@@ -48,7 +48,7 @@ function c88341502.activate(e,tp,eg,ep,ev,re,r,rp)
 		tc:RegisterFlagEffect(88341502,RESET_EVENT+0x1020000+RESET_PHASE+PHASE_END,0,1)
 		if token and not tc:IsImmuneToEffect(e) then
 			aux.EP.ScheduleSingle(e:GetHandler(),tp,tc,token,{EFFECT_PIERCE,EFFECT_UPDATE_ATTACK},{
-				reset=RESET_PHASE+PHASE_END, description=0,
+				reset=RESET_PHASE+PHASE_END, description=1162,
 				valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end
 			})
 		end

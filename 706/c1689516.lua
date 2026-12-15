@@ -24,7 +24,7 @@ function c1689516.activate(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if g:GetCount()>0 then
 		local hook,fid=aux.EP.BeginGroup(c,tp,{EFFECT_UPDATE_ATTACK},{
-			reset=RESET_PHASE+PHASE_END, description=0,
+			reset=RESET_PHASE+PHASE_END, description=1162,
 			cards=function(p) return Duel.GetMatchingGroup(Card.IsFaceup,p,LOCATION_MZONE,LOCATION_MZONE,nil) end
 		})
 		if not fid then return end

@@ -10,6 +10,7 @@ function c52248570.initial_effect(c)
 	e1:SetRange(LOCATION_MZONE)
 	e1:SetCountLimit(1)
 	e1:SetCondition(c52248570.mtcon)
+	e1:SetDescription(aux.Stringid(52248570,1))
 	e1:SetOperation(c52248570.mtop)
 	c:RegisterEffect(e1)
 	--atkup
@@ -62,7 +63,7 @@ function c52248570.atkop(e,tp,eg,ep,ev,re,r,rp)
 		local token=aux.EP.RegisterCard(tc,e1,false)
 		if token and not tc:IsImmuneToEffect(e) then
 			aux.EP.ScheduleSingle(e:GetHandler(),tp,tc,token,{EFFECT_UPDATE_ATTACK},{
-				reset=RESET_PHASE+PHASE_END, description=0,
+				reset=RESET_PHASE+PHASE_END, description=1162,
 				valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end
 			})
 		end

@@ -41,7 +41,7 @@ function c30860696.raop(e,tp,eg,ep,ev,re,r,rp)
 	local token=aux.EP.RegisterCard(d,e1,false)
 	if token and not d:IsImmuneToEffect(e) then
 		aux.EP.ScheduleSingle(e:GetHandler(),tp,d,token,{EFFECT_UPDATE_ATTACK},{
-			reset=RESET_PHASE+PHASE_END, description=0,
+			reset=RESET_PHASE+PHASE_END, description=1162,
 			valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end
 		})
 	end

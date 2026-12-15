@@ -27,7 +27,7 @@ function c23265313.activate(e,tp,eg,ep,ev,re,r,rp)
 	-- The two field-only listeners share the same natural expiry and have
 	-- no independent removal path. Keep the event-listener handle local here.
 	local re=aux.EP.NewPhase(c,{
-		reset=RESET_PHASE+PHASE_END, description=0, labels={fid},
+		reset=RESET_PHASE+PHASE_END, description=1162, labels={fid},
 		operation=c23265313.epop
 	})
 	re:SetLabelObject(e2)

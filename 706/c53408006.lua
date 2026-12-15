@@ -44,6 +44,6 @@ function c53408006.operation(e,tp,eg,ep,ev,re,r,rp)
 	e2:SetCode(EFFECT_UPDATE_DEFENSE)
 	if token then aux.EP.RegisterCard(a,e2,false,token) else a:RegisterEffect(e2) end
 	if token then
-		aux.EP.ScheduleSingle(e:GetHandler(),tp,a,token,{EFFECT_UPDATE_ATTACK,EFFECT_UPDATE_DEFENSE},{reset=RESET_PHASE+PHASE_END, description=0, valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end})
+		aux.EP.ScheduleSingle(e:GetHandler(),tp,a,token,{EFFECT_UPDATE_ATTACK,EFFECT_UPDATE_DEFENSE},{reset=RESET_PHASE+PHASE_END, description=1162, valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end})
 	end
 end

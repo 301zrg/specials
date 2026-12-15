@@ -34,7 +34,7 @@ function c67959180.operation(e,tp,eg,ep,ev,re,r,rp)
 		local token=aux.EP.RegisterCard(c,e1,false)
 		if token and not c:IsImmuneToEffect(e) then
 			aux.EP.ScheduleSingle(c,tp,c,token,{EFFECT_SET_ATTACK_FINAL},{
-				reset=RESET_PHASE+PHASE_END, description=0,
+				reset=RESET_PHASE+PHASE_END, description=1162,
 				valid=function(tc) return tc:IsLocation(LOCATION_MZONE) and tc:IsFaceup() end
 			})
 		end

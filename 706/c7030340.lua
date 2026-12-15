@@ -46,6 +46,6 @@ end
 -- 1103: these effects expire inside the End Phase, not at turn cleanup.
 function c7030340.epregister(e,tp,tc,fid)
 	aux.EP.ScheduleSingle(e:GetHandler(),tp,tc,fid,{EFFECT_UPDATE_ATTACK},{
-		reset=RESET_PHASE+PHASE_END, description=0, valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end
+		reset=RESET_PHASE+PHASE_END, description=1162, valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end
 	})
 end

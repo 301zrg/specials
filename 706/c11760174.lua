@@ -29,7 +29,7 @@ function c11760174.operation(e,tp,eg,ep,ev,re,r,rp)
 	Duel.RegisterEffect(e1,tp)
 	Duel.RegisterFlagEffect(tp,11760174,RESET_PHASE+PHASE_END,0,1)
 	local hook=aux.EP.NewPhase(e:GetHandler(),{
-		reset=RESET_PHASE+PHASE_END, property=0, description=0,
+		reset=RESET_PHASE+PHASE_END, property=0, description=1162,
 		operation=function(h,p)
 			aux.EP.ResetEffects({e1})
 			aux.EP.Hint(h,p)

@@ -25,6 +25,7 @@ function c88069166.initial_effect(c)
 	e3:SetCountLimit(1)
 	e3:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
 	e3:SetCondition(c88069166.ctcon)
+	e3:SetDescription(1162)
 	e3:SetOperation(c88069166.ctarget)
 	c:RegisterEffect(e3)
 	--disable

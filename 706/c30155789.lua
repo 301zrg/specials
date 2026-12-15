@@ -91,6 +91,6 @@ function c30155789.damop(e,tp,eg,ep,ev,re,r,rp)
 	e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 	local token=aux.EP.RegisterCard(tc,e1,false)
 	if token then
-		aux.EP.ScheduleSingle(c,tp,tc,token,{EFFECT_UPDATE_ATTACK},{reset=RESET_PHASE+PHASE_END, description=0, valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end})
+		aux.EP.ScheduleSingle(c,tp,tc,token,{EFFECT_UPDATE_ATTACK},{reset=RESET_PHASE+PHASE_END, description=1162, valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end})
 	end
 end

@@ -59,7 +59,7 @@ function c27243130.activate(e,tp,eg,ep,ev,re,r,rp)
 				return aux.EP.CardEffects(h,h:GetLabelObject(),{EFFECT_UPDATE_ATTACK},function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end)
 			end
 			local hook=aux.EP.NewPhase(c,{
-				reset=RESET_PHASE+PHASE_END, description=0, labels={token}, card=tc,
+				reset=RESET_PHASE+PHASE_END, description=1162, labels={token}, card=tc,
 				condition=function(h) return (guarded and #markers(h)>0) or #attacks(h)>0 end,
 				operation=function(h,p)
 					local ms=markers(h)

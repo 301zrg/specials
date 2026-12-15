@@ -51,7 +51,7 @@ function c76754619.operation(e,tp,eg,ep,ev,re,r,rp)
 	end
 	if token then
 		aux.EP.ScheduleGroup(e:GetHandler(),tp,token,{EFFECT_UPDATE_ATTACK,EFFECT_UPDATE_DEFENSE},{
-			reset=RESET_PHASE+PHASE_END, property=0, description=0,
+			reset=RESET_PHASE+PHASE_END, property=0, description=1162,
 			cards=function(p) return Duel.GetMatchingGroup(Card.IsFaceup,p,LOCATION_MZONE,LOCATION_MZONE,nil) end
 		})
 	end

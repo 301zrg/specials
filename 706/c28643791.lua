@@ -23,7 +23,7 @@ function c28643791.operation(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
 	if tc:IsFaceup() and tc:IsRelateToEffect(e) then
 		local hook,fid=aux.EP.BeginGroup(e:GetHandler(),tp,{EFFECT_DISABLE,EFFECT_DISABLE_EFFECT,EFFECT_IMMUNE_EFFECT},{
-			reset=RESET_PHASE+PHASE_END, description=0,
+			reset=RESET_PHASE+PHASE_END, description=1162,
 			cards=function(p) return Duel.GetMatchingGroup(Card.IsFaceup,p,LOCATION_MZONE,LOCATION_MZONE,nil) end
 		})
 		if not fid then return end

@@ -63,7 +63,7 @@ local function epvalid(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() e
 local epcodes={EFFECT_SET_ATTACK_FINAL,EFFECT_SET_DEFENSE_FINAL}
 function c10035717.epregister(e,tp,tc,fid)
 	aux.EP.ScheduleSingle(e:GetHandler(),tp,tc,fid,epcodes,{
-		reset=RESET_PHASE+PHASE_END, count=2, description=0,
+		reset=RESET_PHASE+PHASE_END, count=2, description=1162,
 		labels={fid,Duel.GetTurnCount()+1}, valid=epvalid,
 		due=function(h) local _,turn=h:GetLabel() return Duel.GetTurnCount()>=turn end
 	})

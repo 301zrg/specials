@@ -100,7 +100,7 @@ function c23116808.atkop(e,tp,eg,ep,ev,re,r,rp)
 		local token=aux.EP.RegisterCard(c,e1,false)
 		if token and not c:IsImmuneToEffect(e) then
 			aux.EP.ScheduleSingle(e:GetHandler(),tp,c,token,{EFFECT_UPDATE_ATTACK},{
-				reset=RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END, description=0, hostCard=c, range=LOCATION_MZONE,
+				reset=RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END, description=1162, hostCard=c, range=LOCATION_MZONE,
 				valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end
 			})
 		end

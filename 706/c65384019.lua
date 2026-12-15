@@ -50,7 +50,7 @@ function c65384019.activate(e,tp,eg,ep,ev,re,r,rp)
 	Duel.RegisterEffect(e2,tp)
 	if token then
 		aux.EP.ScheduleGroup(c,tp,token,{EFFECT_SET_BASE_ATTACK_FINAL},{
-			reset=RESET_PHASE+PHASE_END, description=0,
+			reset=RESET_PHASE+PHASE_END, description=1162,
 			cards=function(p) return Duel.GetMatchingGroup(Card.IsFaceup,p,LOCATION_MZONE,LOCATION_MZONE,nil) end
 		})
 	end

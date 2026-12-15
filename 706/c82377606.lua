@@ -37,7 +37,7 @@ function c82377606.atkop(e,tp,eg,ep,ev,re,r,rp)
 		local token=aux.EP.RegisterCard(tc,e1,false)
 		if token then
 			aux.EP.ScheduleSingle(e:GetHandler(),tp,tc,token,{EFFECT_SET_ATTACK_FINAL},{
-				reset=RESET_PHASE+PHASE_END, description=0, valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end
+				reset=RESET_PHASE+PHASE_END, description=1162, valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end
 			})
 		end
 	end

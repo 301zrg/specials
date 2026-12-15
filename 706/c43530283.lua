@@ -53,7 +53,7 @@ function c43530283.epregister(e,tp)
 	local ct=Duel.GetTurnPlayer()==tp and 2 or 1
 	local hook=aux.EP.NewPhase(c,{
 		reset=RESET_EVENT+RESETS_STANDARD+RESET_DISABLE+RESET_PHASE+PHASE_END+RESET_SELF_TURN,
-		count=ct, description=0, property=0, range=LOCATION_MZONE,
+		count=ct, description=1162, property=0, range=LOCATION_MZONE,
 		labels={Duel.GetTurnCount()+(ct==2 and 2 or 1)},
 		condition=c43530283.epcon, operation=c43530283.epop
 	})

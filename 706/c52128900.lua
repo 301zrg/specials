@@ -33,7 +33,7 @@ function c52128900.activate(e,tp,eg,ep,ev,re,r,rp)
 	if tc1==tc2 then tc2=g:GetNext() end
 	if tc1:IsRelateToEffect(e) and tc1:IsFaceup() and tc2:IsRelateToEffect(e) and tc2:IsFaceup() then
 		local hook,fid=aux.EP.BeginGroup(e:GetHandler(),tp,{EFFECT_UPDATE_ATTACK,EFFECT_SET_ATTACK_FINAL},{
-			reset=RESET_PHASE+PHASE_END, description=0,
+			reset=RESET_PHASE+PHASE_END, description=1162,
 			cards=function(p) return Duel.GetMatchingGroup(Card.IsFaceup,p,LOCATION_MZONE,LOCATION_MZONE,nil) end
 		})
 		if not fid then return end

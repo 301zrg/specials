@@ -55,7 +55,7 @@ function c26775203.adchange(e,tp,eg,ep,ev,re,r,rp)
 	token=aux.EP.RegisterCard(c,e2,false,token,true) or token
 	if token and not c:IsImmuneToEffect(e) then
 		aux.EP.ScheduleSingle(e:GetHandler(),tp,c,token,{EFFECT_SET_BASE_DEFENSE_FINAL,EFFECT_SET_BASE_ATTACK_FINAL},{
-			reset=RESET_PHASE+PHASE_END, description=0,
+			reset=RESET_PHASE+PHASE_END, description=1162,
 			valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end
 		})
 	end

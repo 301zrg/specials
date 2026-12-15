@@ -27,7 +27,7 @@ end
 function c40350910.epregister(e,tp,e1,ct)
 	-- Field-only aura and hook share exactly the same natural expiry.
 	local hook=aux.EP.NewPhase(e:GetHandler(),{
-		reset=RESET_PHASE+PHASE_END, count=ct, description=0,
+		reset=RESET_PHASE+PHASE_END, count=ct, description=1162,
 		labels={Duel.GetTurnCount()+ct-1}, condition=c40350910.epcon,
 		operation=function(h,p)
 			aux.EP.ResetEffects({e1})

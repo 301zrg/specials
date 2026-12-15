@@ -24,7 +24,7 @@ function c97806240.activate(e,tp,eg,ep,ev,re,r,rp)
 	local token=e1:GetFieldID()
 	e1:SetLabel(token)
 	local hook=aux.EP.NewPhase(e:GetHandler(),{
-		reset=RESET_PHASE+PHASE_END, description=0, labels={token},
+		reset=RESET_PHASE+PHASE_END, description=1162, labels={token},
 		condition=function(h) return #aux.EP.PlayerEffects(h,{0,1},{EFFECT_CANNOT_ACTIVATE})>0 end,
 		operation=function(h,p)
 			if aux.EP.ResetEffects(aux.EP.PlayerEffects(h,{0,1},{EFFECT_CANNOT_ACTIVATE}))>0 then

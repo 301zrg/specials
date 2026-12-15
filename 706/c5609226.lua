@@ -40,7 +40,7 @@ end
 
 function c5609226.epregister(e,tp,tc,fid)
 	aux.EP.ScheduleSingle(e:GetHandler(),tp,tc,fid,{EFFECT_INDESTRUCTABLE_BATTLE,EFFECT_INDESTRUCTABLE_EFFECT},{
-		reset=RESET_PHASE+PHASE_END, description=0, valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end,
+		reset=RESET_PHASE+PHASE_END, description=1162, valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end,
 		count=2, labels={fid,Duel.GetTurnCount()+1},
 		due=function(h) local _,turn=h:GetLabel() return Duel.GetTurnCount()>=turn end
 	})

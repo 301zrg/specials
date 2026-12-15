@@ -38,7 +38,7 @@ end
 
 function c40133511.epregister(e,tp,tc,fid)
 	aux.EP.ScheduleSingle(e:GetHandler(),tp,tc,fid,{EFFECT_UPDATE_ATTACK},{
-		reset=RESET_PHASE+PHASE_END, description=0, valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end,
+		reset=RESET_PHASE+PHASE_END, description=1162, valid=function(c) return c:IsLocation(LOCATION_MZONE) and c:IsFaceup() end,
 		count=2, labels={fid,Duel.GetTurnCount()+1},
 		due=function(h) local _,turn=h:GetLabel() return Duel.GetTurnCount()>=turn end
 	})
