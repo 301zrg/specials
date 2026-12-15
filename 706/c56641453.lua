@@ -51,6 +51,10 @@ function c56641453.activate(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(c56641453.filter2),tp,0x13,0,1,1,nil,tc,e,tp)
 	if g:GetCount()>0 then
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
+	elseif tc then
+		local neo_map={[29246354]=17732278,[16241441]=89621922,[42682609]=17955766,[17363041]=54959865,[42239546]=80344569,[43751755]=43237273}
+		local nid=neo_map[tc:GetOriginalCode()]
+		if nid then aux.Proof.ConfirmHandDeckSummon(tp,{nid},POS_FACEUP) end
 	end
 end
 function c56641453.damval(e,re,val,r,rp,rc)

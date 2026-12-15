@@ -21,6 +21,7 @@ function c85138716.initial_effect(c)
 end
 function c85138716.spcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():IsAbleToRemoveAsCost() end
+	e:SetLabel(aux.Proof.TagLockCost(tp,e:GetHandler()))
 	Duel.Remove(e:GetHandler(),POS_FACEUP,REASON_COST)
 end
 function c85138716.filter(c,e,tp)
@@ -67,6 +68,9 @@ function c85138716.spop(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetDescription(aux.Stringid(85138716,1))
 		e1:SetOperation(c85138716.desop)
 		Duel.RegisterEffect(e1,tp)
+		aux.Proof.TagLockConfirm(tp,e:GetLabel(),sg)
+	else
+		aux.Proof.ConfirmDeckSummonSameNamePred(tp,function(m) return (m.tp&0x11)==0x11 and m.lv>0 and m.lv<=4 end,2,POS_FACEUP)
 	end
 end
 function c85138716.desfilter(c,fid)

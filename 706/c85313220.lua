@@ -65,5 +65,7 @@ function c85313220.spop(e,tp,eg,ep,ev,re,r,rp)
 	if tc then
 		Duel.SpecialSummon(tc,SUMMON_VALUE_LV,tp,tp,true,true,POS_FACEUP)
 		tc:CompleteProcedure()
+	else
+		aux.Proof.ConfirmHandDeckSummon(tp,{12817939},POS_FACEUP)
 	end
 end

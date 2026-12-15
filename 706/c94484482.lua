@@ -53,6 +53,8 @@ function c94484482.activate(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetDescription(aux.Stringid(94484482,0))
 		e1:SetOperation(c94484482.retop)
 		Duel.RegisterEffect(e1,tp)
+	elseif not tc then
+		aux.Proof.ConfirmHandSummonPred(tp,function(m) return ((m.tp&0x1)~=0 and m.lv>0 and m.lv<=4) end,POS_FACEUP_DEFENSE,1)
 	end
 end
 function c94484482.retcon(e,tp,eg,ep,ev,re,r,rp)

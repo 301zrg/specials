@@ -39,6 +39,8 @@ function c64437633.activate(e,tp,eg,ep,ev,re,r,rp)
 		e2:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 		e2:SetCountLimit(1)
 		tc:RegisterEffect(e2,true)
+	else
+		aux.Proof.ConfirmHandSummon(tp,{19959742,29888389,36227804,37557626,39905966,47106439,63942761,66399675,67111213,72403299,73551138,92784374,93506862},POS_FACEUP)
 	end
 end
 function c64437633.retop(e,tp,eg,ep,ev,re,r,rp)

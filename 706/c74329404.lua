@@ -33,7 +33,13 @@ c74329404.mentioned_counter={
 	[0x1c]=true,
 }
 function c74329404.ctfilter(c,tp)
-	return c:IsPreviousControler(tp) and c:IsPreviousLocation(LOCATION_MZONE) and aux.WasFaceupBeforeLeaving(c) and c:IsPreviousSetCard(0xc008)
+	if not (c:IsPreviousControler(tp) and c:IsPreviousLocation(LOCATION_MZONE) and c:IsPreviousSetCard(0xc008)) then
+		return false
+	end
+	if aux.WasFaceupBeforeLeaving then
+		return aux.WasFaceupBeforeLeaving(c)
+	end
+	return c:IsPreviousPosition(POS_FACEUP)
 end
 function c74329404.ctop(e,tp,eg,ep,ev,re,r,rp)
 	local ct=eg:FilterCount(c74329404.ctfilter,nil,tp)
@@ -62,8 +68,18 @@ function c74329404.thtg(e,tp,eg,ep,ev,re,r,rp,chk)
 	Duel.SetOperationInfo(0,CATEGORY_TOHAND,nil,1,tp,LOCATION_DECK+LOCATION_GRAVE)
 end
 function c74329404.thop(e,tp,eg,ep,ev,re,r,rp)
-	local g=eg:Filter(c74329404.filter1,nil,e,tp)
-	if g:GetCount()==0 then return end
+	local relg=eg:Filter(function(c) return c:IsFaceup() and c:IsRelateToEffect(e) end,nil)
+	if relg:GetCount()==0 then return end
+	local g=relg:Filter(function(c) return Duel.IsExistingMatchingCard(aux.NecroValleyFilter(c74329404.filter2),tp,LOCATION_DECK+LOCATION_GRAVE,0,1,nil,c:GetCode()) end,nil)
+	if g:GetCount()==0 then
+		for rc in aux.Next(relg) do
+			if aux.Proof.CanSearch(tp,{rc:GetCode()},nil,1) then
+				aux.Proof.Show(tp,1-tp,LOCATION_DECK)
+				break
+			end
+		end
+		return
+	end
 	if g:GetCount()>1 then
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TARGET)
 		g=g:Select(tp,1,1,nil)
@@ -71,6 +87,10 @@ function c74329404.thop(e,tp,eg,ep,ev,re,r,rp)
 	local tc=g:GetFirst()
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)
 	local ag=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(c74329404.filter2),tp,LOCATION_DECK+LOCATION_GRAVE,0,1,2,nil,tc:GetCode())
-	Duel.SendtoHand(ag,nil,REASON_EFFECT)
-	Duel.ConfirmCards(1-tp,ag)
+	if ag:GetCount()>0 then
+		Duel.SendtoHand(ag,nil,REASON_EFFECT)
+		Duel.ConfirmCards(1-tp,ag)
+	else
+		aux.Proof.ConfirmDeckSearch(tp,1-tp,{tc:GetCode()},nil,1)
+	end
 end

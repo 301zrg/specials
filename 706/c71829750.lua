@@ -32,5 +32,7 @@ function c71829750.spop(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.SelectMatchingCard(tp,c71829750.spfilter,tp,LOCATION_DECK,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
+	else
+		aux.Proof.ConfirmDeckSummonPred(tp,function(m) return m.lv>=1 and m.lv<=3 end,POS_FACEUP,1)
 	end
 end

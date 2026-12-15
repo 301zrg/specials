@@ -20,6 +20,7 @@ function c24644634.spcon(e,tp,eg,ep,ev,re,r,rp)
 end
 function c24644634.spcost(e,tp,eg,ep,ev,re,r,rp,chk)
 	if chk==0 then return e:GetHandler():IsAbleToGraveAsCost() end
+	e:SetLabel(aux.Proof.TagLockCost(tp,e:GetHandler()))
 	Duel.SendtoGrave(e:GetHandler(),REASON_COST)
 end
 function c24644634.filter(c,e,tp)
@@ -63,6 +64,9 @@ function c24644634.spop(e,tp,eg,ep,ev,re,r,rp)
 		de:SetDescription(aux.Stringid(24644634,1))
 		de:SetOperation(c24644634.desop)
 		Duel.RegisterEffect(de,tp)
+		aux.Proof.TagLockConfirm(tp,e:GetLabel(),sg)
+	else
+		aux.Proof.ConfirmDeckSummonPred(tp,function(m) return m.lv>0 and m.lv<=4 and aux.Proof.HasSet(m.sc,0x2a) end,POS_FACEUP,2)
 	end
 end
 function c24644634.desfilter(c,fid)

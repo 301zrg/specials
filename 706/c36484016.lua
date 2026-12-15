@@ -102,20 +102,10 @@ function c36484016.activate(e, tp, eg, ep, ev, re, r, rp)
             fop(ce, e, tp, tc, mat2)
         end
         tc:CompleteProcedure()
+        aux.FCheckAdditional = nil
     else
-        if not Duel.IsPlayerAffectedByEffect(tp, EFFECT_CANNOT_REMOVE) then
-            local cg1 = Duel.GetFieldGroup(tp, LOCATION_MZONE, 0)
-            local cg2 = Duel.GetFieldGroup(tp, LOCATION_EXTRA, 0)
-            local ct = cg1:GetCount()
-            ct = ct + Duel.GetMatchingGroupCount(Card.IsType, tp, LOCATION_GRAVE, 0, nil, TYPE_MONSTER)
-            if ct > 1 and cg2:IsExists(Card.IsFacedown, 1, nil) and Duel.IsPlayerCanSpecialSummon(tp) and
-                not Duel.IsPlayerAffectedByEffect(tp, EFFECT_CANNOT_SPECIAL_SUMMON) then
-                Duel.ConfirmCards(1 - tp, cg1)
-                Duel.ConfirmCards(1 - tp, cg2)
-            end
-        end
+        aux.Proof.Fusion(e,tp,mg1,mg3,"sync",LOCATION_MZONE,true)
     end
-    aux.FCheckAdditional = nil
 end
 function c36484016.drcon(e, tp, eg, ep, ev, re, r, rp)
     local c = e:GetHandler()

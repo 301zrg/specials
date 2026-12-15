@@ -28,5 +28,7 @@ function c17393207.operation(e,tp,eg,ep,ev,re,r,rp)
 	if tg then
 		Duel.SendtoHand(tg,nil,REASON_EFFECT)
 		Duel.ConfirmCards(1-tp,tg)
+	else
+		aux.Proof.ConfirmDeckSearch(tp,1-tp,{47355498})
 	end
 end

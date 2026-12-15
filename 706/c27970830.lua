@@ -109,6 +109,8 @@ function c27970830.op2(e,tp,eg,ep,ev,re,r,rp)
 	if g:GetCount()>0 then
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
 		Duel.ConfirmCards(1-tp,g)
+	else
+		aux.Proof.ConfirmDeckSearch(tp,1-tp,{1498130,2511717,27782503,31904181,44430454,48505422,49721904,61737116,64398890,65685470,69025477,74094021,75116619,78792195,83039729,90397998,95519486})
 	end
 end
 function c27970830.cost3(e,tp,eg,ep,ev,re,r,rp,chk)

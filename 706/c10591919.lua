@@ -37,7 +37,10 @@ function c10591919.opa(e,tp,eg,ep,ev,re,r,rp)
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
 	local g=Duel.SelectMatchingCard(tp,c10591919.filter,tp,LOCATION_HAND,0,1,1,nil,e,tp)
 	local tc=g:GetFirst()
-	if not tc then return end
+	if not tc then
+		aux.Proof.ConfirmHandSummonPred(tp,function(m) return aux.Proof.HasSet(m.sc,0x26) and m.lv==4 end,POS_FACEUP,1)
+		return
+	end
 	Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
 	local fid=e:GetHandler():GetFieldID()
 	tc:RegisterFlagEffect(10591919,RESET_EVENT+RESETS_STANDARD,0,1,fid)

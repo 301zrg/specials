@@ -45,6 +45,8 @@ function c78552773.spop(e,tp,eg,ep,ev,re,r,rp)
 		e2:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 		e2:SetCountLimit(1)
 		tc:RegisterEffect(e2)
+	elseif not tc then
+		aux.Proof.ConfirmDeckSummon(tp,{42280216},POS_FACEUP)
 	end
 	Duel.SpecialSummonComplete()
 end

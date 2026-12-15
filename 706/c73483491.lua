@@ -37,5 +37,7 @@ function c73483491.thop(e,tp,eg,ep,ev,re,r,rp)
 	if g:GetCount()>0 then
 		Duel.SendtoHand(g,nil,REASON_EFFECT)
 		Duel.ConfirmCards(1-tp,g)
+	else
+		aux.Proof.ConfirmDeckSearchPred(tp,1-tp,function(m) return (aux.Proof.HasSet(m.sc,0x2)) end)
 	end
 end

@@ -28,7 +28,13 @@ end
 function c20057949.checkop1(e,tp,eg,ep,ev,re,r,rp)
 	local tc=eg:GetFirst()
 	while tc do
-		if tc:IsPreviousLocation(LOCATION_MZONE) and aux.WasFaceupBeforeLeaving(tc) and tc:IsPreviousSetCard(0x31) then
+		local faceup
+		if aux.WasFaceupBeforeLeaving then
+			faceup=aux.WasFaceupBeforeLeaving(tc)
+		else
+			faceup=tc:IsPreviousPosition(POS_FACEUP)
+		end
+		if tc:IsPreviousLocation(LOCATION_MZONE) and faceup and tc:IsPreviousSetCard(0x31) then
 			c20057949[tc:GetPreviousControler()]=true
 		end
 		tc=eg:GetNext()
@@ -83,5 +89,9 @@ function c20057949.spop1(e,tp,eg,ep,ev,re,r,rp)
 	if Duel.IsPlayerAffectedByEffect(tp,59822133) then ft=1 end
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
 	local g=Duel.SelectMatchingCard(tp,c20057949.filter,tp,LOCATION_HAND,0,1,ft,nil,e,tp)
-	Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
+	if g:GetCount()>0 then
+		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
+	else
+		aux.Proof.ConfirmHandSummonPred(tp,function(m) return aux.Proof.HasSet(m.sc,0x31) end,POS_FACEUP,1)
+	end
 end

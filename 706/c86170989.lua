@@ -63,6 +63,8 @@ function c86170989.operation(e,tp,eg,ep,ev,re,r,rp)
 		local g=Duel.SelectMatchingCard(tp,c86170989.filter1,tp,LOCATION_DECK,0,1,1,nil)
 		if g:GetCount()>0 then
 			Duel.SendtoGrave(g,REASON_EFFECT)
+		else
+			aux.Proof.ConfirmDeckGravePred(tp,1-tp,function(m) return (m.tp&TYPE_MONSTER)~=0 and m.race==RACE_MACHINE and m.attr==ATTRIBUTE_LIGHT and m.atk>=0 and m.atk<=1200 end,1)
 		end
 	end
 end

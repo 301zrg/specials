@@ -47,6 +47,8 @@ function c65450690.activate(e,tp,eg,ep,ev,re,r,rp)
 		e2:SetDescription(aux.Stringid(65450690,0))
 		e2:SetOperation(aux.EPDestroyOperation)
 		Duel.RegisterEffect(e2,tp)
+	else
+		aux.Proof.ConfirmHandSummonPred(tp,function(m) return ((m.tp&0x81)==0x81) end,POS_FACEUP,1)
 	end
 end
 function c65450690.descon(e,tp,eg,ep,ev,re,r,rp)

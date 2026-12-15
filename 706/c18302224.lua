@@ -49,6 +49,8 @@ function c18302224.activate(e,tp,eg,ep,ev,re,r,rp)
 		e2:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 		e2:SetCountLimit(1)
 		tc:RegisterEffect(e2,true)
+	elseif not tc then
+		aux.Proof.ConfirmDeckSummon(tp,{89943723},POS_FACEUP_ATTACK)
 	end
 	Duel.SpecialSummonComplete()
 end

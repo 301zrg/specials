@@ -39,6 +39,8 @@ function c67723438.activate(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetOperation(c67723438.rmop)
 		e1:SetReset(RESET_PHASE+PHASE_END)
 		Duel.RegisterEffect(e1,tp)
+	else
+		aux.Proof.ConfirmHandDeckSummon(tp,{21454943,22171591,25343017,36565699,51701885,52430902,54455435,59575539,72439556,73625877,76214441,85060248,96782886,98358303,99070951},POS_FACEUP)
 	end
 end
 function c67723438.rmcon(e,tp,eg,ep,ev,re,r,rp)

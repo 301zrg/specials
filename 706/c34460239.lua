@@ -38,6 +38,9 @@ function c34460239.activate(e,tp,eg,ep,ev,re,r,rp)
 		if hc then
 			Duel.SendtoHand(hc,nil,REASON_EFFECT)
 			Duel.ConfirmCards(1-tp,hc)
+		else
+			local code=tc:GetCode()
+			aux.Proof.ConfirmDeckSearchPred(tp,1-tp,function(m) return aux.Proof.MatchCode(m.id,code) end)
 		end
 	end
 end

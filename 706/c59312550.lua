@@ -1,6 +1,6 @@
 --ジュラック・ヴェロー
 function c59312550.initial_effect(c)
-	aux.TrackBattleAttackPosition()
+	if aux.TrackBattleAttackPosition then aux.TrackBattleAttackPosition() end
 	--special summon
 	local e1=Effect.CreateEffect(c)
 	e1:SetDescription(aux.Stringid(59312550,0))
@@ -14,8 +14,13 @@ function c59312550.initial_effect(c)
 end
 function c59312550.condition(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
-	return c:IsLocation(LOCATION_GRAVE) and c:IsReason(REASON_BATTLE)
-		and aux.WasInAttackThroughoutBattle(c) and c:IsPreviousControler(tp)
+	if not (c:IsLocation(LOCATION_GRAVE) and c:IsReason(REASON_BATTLE) and c:IsPreviousControler(tp)) then
+		return false
+	end
+	if aux.WasInAttackThroughoutBattle then
+		return aux.WasInAttackThroughoutBattle(c)
+	end
+	return c:IsPreviousPosition(POS_FACEUP_ATTACK)
 end
 function c59312550.filter(c,e,tp)
 	return c:IsSetCard(0x22) and c:IsAttackBelow(1700) and c:IsCanBeSpecialSummoned(e,0,tp,false,false)
@@ -31,5 +36,7 @@ function c59312550.operation(e,tp,eg,ep,ev,re,r,rp)
 	local g=Duel.SelectMatchingCard(tp,c59312550.filter,tp,LOCATION_DECK,0,1,1,nil,e,tp)
 	if g:GetCount()>0 then
 		Duel.SpecialSummon(g,0,tp,tp,false,false,POS_FACEUP)
+	else
+		aux.Proof.ConfirmDeckSummonPred(tp,function(m) return aux.Proof.HasSet(m.sc,0x22) and m.atk>=0 and m.atk<=1700 end,POS_FACEUP,1)
 	end
 end

@@ -43,6 +43,8 @@ function c28890974.activate(e,tp,eg,ep,ev,re,r,rp)
 			tc:RegisterEffect(e2)
 		end
 		Duel.SpecialSummonComplete()
+	else
+		aux.Proof.ConfirmHandSummonPred(tp,function(m) return ((m.race&(RACE_FAIRY))~=0) end,POS_FACEUP,1)
 	end
 end
 function c28890974.desop(e,tp,eg,ep,ev,re,r,rp)

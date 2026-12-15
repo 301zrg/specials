@@ -59,11 +59,7 @@ function c49469105.operation(e, tp, eg, ep, ev, re, r, rp)
         e1:SetCountLimit(1)
         sg:GetFirst():RegisterEffect(e1, true)
     else
-        local cg = Duel.GetFieldGroup(tp, LOCATION_HAND, 0)
-        if cg:GetCount() > 0 then
-            Duel.ConfirmCards(1 - tp, cg)
-            Duel.ShuffleHand(tp)
-        end
+        aux.Proof.DiscardFusion(e, tp, g)
     end
 end
 function c49469105.tgop(e, tp, eg, ep, ev, re, r, rp)

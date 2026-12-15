@@ -43,9 +43,8 @@ function c54977057.activate(e, tp, eg, ep, ev, re, r, rp)
     local g = Duel.SelectMatchingCard(tp, c54977057.filter, tp, LOCATION_HAND, 0, 1, 1, nil)
     if Duel.Remove(g, POS_FACEUP, REASON_EFFECT)>0 then
         Duel.Draw(tp, 2, REASON_EFFECT)
-    else
-        Duel.ConfirmCards(1-tp, Duel.GetFieldGroup(tp, LOCATION_HAND, 0))
-        Duel.ShuffleHand(tp)
+    elseif g:GetCount() == 0 and Duel.IsPlayerCanRemove(tp) then
+        aux.Proof.Show(tp, 1 - tp, LOCATION_HAND)
     end
 
 end

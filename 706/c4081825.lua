@@ -42,6 +42,14 @@ function c4081825.spfilter2(c,e,tp,flip_att,flip_race)
 	if flip_race~=0 and c:GetRace()~=flip_race then return false end
 	return c4081825.spfilter(c,e,tp)
 end
+function c4081825.proofpred(flip_att,flip_race)
+	return function(m)
+		if not aux.Proof.HasSet(m.sc,0x13) then return false end
+		if flip_att~=0 and m.attr~=flip_att then return false end
+		if flip_race~=0 and m.race~=flip_race then return false end
+		return true
+	end
+end
 function c4081825.limtrapfilter(c,code)
 	return c:IsFaceup() and c:IsCode(code) and c:IsStatus(STATUS_EFFECT_ENABLED)
 		and not c:IsDisabled() and not c:IsHasEffect(EFFECT_FORBIDDEN)
@@ -95,21 +103,32 @@ function c4081825.activate(e,tp,eg,ep,ev,re,r,rp)
 		for fc in aux.Next(en_g) do
 			fc:SetStatus(STATUS_EFFECT_ENABLED,true)
 		end
-		local ok,sg_cand=pcall(function()
-			if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return nil end
-			return Duel.GetMatchingGroup(aux.NecroValleyFilter(c4081825.spfilter2),tp,LOCATION_DECK+LOCATION_GRAVE,0,nil,e,tp,flip_att,flip_race)
+		local ok,sg_cand,need_proof=pcall(function()
+			if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return nil,false end
+			local res=Duel.GetMatchingGroup(aux.NecroValleyFilter(c4081825.spfilter2),tp,LOCATION_DECK+LOCATION_GRAVE,0,nil,e,tp,flip_att,flip_race)
+			if res:GetCount()==0 then
+				return res,aux.Proof.DeckSummonPred(tp,c4081825.proofpred(flip_att,flip_race),1,POS_FACEUP)
+			end
+			return res,false
 		end)
 		for fc in aux.Next(en_g) do
 			fc:SetStatus(STATUS_EFFECT_ENABLED,false)
 		end
 		if not ok then error(sg_cand,0) end
-		if not sg_cand or sg_cand:GetCount()==0 then return end
+		if not sg_cand or sg_cand:GetCount()==0 then
+			if need_proof then aux.Proof.Show(tp,1-tp,LOCATION_DECK) end
+			return
+		end
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
 		sg=sg_cand:Select(tp,1,1,nil)
 	else
 		if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
 		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
 		sg=Duel.SelectMatchingCard(tp,aux.NecroValleyFilter(c4081825.spfilter2),tp,LOCATION_DECK+LOCATION_GRAVE,0,1,1,nil,e,tp,flip_att,flip_race)
+		if sg:GetCount()==0 then
+			aux.Proof.ConfirmDeckSummonPred(tp,c4081825.proofpred(flip_att,flip_race),POS_FACEUP,1)
+			return
+		end
 	end
 	local tc=sg:GetFirst()
 	if tc then

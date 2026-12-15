@@ -63,5 +63,9 @@ function c7093411.operation(e,tp,eg,ep,ev,re,r,rp)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD-RESET_TURN_SET)
 		e1:SetValue(TYPE_SPELL+TYPE_CONTINUOUS)
 		tc:RegisterEffect(e1)
+	else
+		local pred=function(m) return (m.tp&TYPE_MONSTER)~=0 and aux.Proof.HasSet(m.sc,0x1034) end
+		aux.Proof.ConfirmHandPlacePred(tp,1-tp,pred)
+		aux.Proof.ConfirmDeckPlacePred(tp,1-tp,pred)
 	end
 end

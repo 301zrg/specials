@@ -69,5 +69,8 @@ function c28429121.activate(e,tp,eg,ep,ev,re,r,rp)
 		tc:RegisterEffect(e1)
 		Duel.SpecialSummon(tc,SUMMON_TYPE_RITUAL,tp,tp,false,true,POS_FACEUP)
 		tc:CompleteProcedure()
+	else
+		-- 保留 Wiki B (57ae50a) 原等级改动；手牌仅含仪式怪兽且不作素材，不看对方手牌/盖怪。
+		aux.Proof.Ritual(e,tp,c28429121.filter,Card.GetOriginalLevel,"Equal",LOCATION_HAND,nil,nil,{11877465,21496848,45222299,57272170},false,false)
 	end
 end

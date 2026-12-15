@@ -87,14 +87,7 @@ function c37630732.activate(e, tp, eg, ep, ev, re, r, rp)
             Duel.RegisterEffect(e2, tp)
         end
     else
-        local cg1 = Duel.GetFieldGroup(tp, LOCATION_HAND + LOCATION_MZONE, 0)
-        local cg2 = Duel.GetFieldGroup(tp, LOCATION_EXTRA, 0)
-        if cg1:GetCount() > 1 and cg2:IsExists(Card.IsFacedown, 1, nil) and Duel.IsPlayerCanSpecialSummon(tp) and
-            not Duel.IsPlayerAffectedByEffect(tp, EFFECT_CANNOT_SPECIAL_SUMMON) then
-            Duel.ConfirmCards(1 - tp, cg1)
-            Duel.ConfirmCards(1 - tp, cg2)
-            Duel.ShuffleHand(tp)
-        end
+        aux.Proof.Fusion(e,tp,mg1,mg2,"machine",LOCATION_HAND+LOCATION_MZONE,false)
     end
 end
 function c37630732.damop(e, tp, eg, ep, ev, re, r, rp)

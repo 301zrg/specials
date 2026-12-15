@@ -39,11 +39,17 @@ function c88307361.sumtg(e,tp,eg,ep,ev,re,r,rp,chk)
 end
 function c88307361.sumop(e,tp,eg,ep,ev,re,r,rp)
 	local ft=Duel.GetLocationCount(tp,LOCATION_MZONE)
-	local tg=Duel.GetMatchingGroup(c88307361.filter,tp,LOCATION_DECK,0,nil,e,tp)
-	if ft<=0 or tg:GetCount()==0 then return end
+	if ft<=0 then return end
 	if Duel.IsPlayerAffectedByEffect(tp,59822133) then ft=1 end
+	local tg=Duel.GetMatchingGroup(c88307361.filter,tp,LOCATION_DECK,0,nil,e,tp)
+	local fishPred=function(m) return m.race==RACE_FISH and m.lv>=1 and m.lv<=4 end
+	if tg:GetCount()==0 then
+		aux.Proof.ConfirmDeckSummonPred(tp,fishPred,POS_FACEUP,1)
+		return
+	end
+	local ct=math.min(ft,tg:GetCount())
 	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_SPSUMMON)
-	local g=tg:Select(tp,ft,ft,nil)
+	local g=tg:Select(tp,ct,ct,nil)
 	local c=e:GetHandler()
 	local tc=g:GetFirst()
 	while tc do
@@ -67,6 +73,9 @@ function c88307361.sumop(e,tp,eg,ep,ev,re,r,rp)
 		tc=g:GetNext()
 	end
 	Duel.SpecialSummonComplete()
+	if ct<ft then
+		aux.Proof.ConfirmDeckSummonPred(tp,fishPred,POS_FACEUP,1)
+	end
 end
 function c88307361.discon(e,tp,eg,ep,ev,re,r,rp)
 	local c=e:GetHandler()
