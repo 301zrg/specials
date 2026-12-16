@@ -6,6 +6,52 @@
 出处规则：旧裁定改动附 yugioh-wiki 的**历史版本**页（最早收录该裁定的版本，标注存档时间、age 和裁定日期），或寒波亭裁定原文。修 bug 的改动写“修 bug，无裁定依据”。
 Sources: old-ruling changes link the yugioh-wiki **history version** that first carries the ruling (archive time, age and ruling date), or the Kanpatei ruling notes. Plain bug fixes say so.
 
+## 706-20261217（生效 / effective: 2026-12-17 03:37:30 +08:00）
+
+- 生效时间 / Effective time: `2026-12-17T03:37:30+08:00`（分界 / boundary: `1797449850` Unix 秒，批次 `1103-20261217`）
+- 脚本版本 / Script commit & tag: [`49f69172632ab812dcf4ab68a0b752c11e9ea3ef`](https://github.com/301zrg/specials/commit/49f69172632ab812dcf4ab68a0b752c11e9ea3ef) · tag `706-20261217`（打在 S 上 / on S） · `706/` tree: `fdaa064d9a3889b7eb7be76074ba6b696bfb9f59`
+- 基础脚本、引擎与最终 Lua 树摘要 / Base scripts, engine and final Lua tree hashes: 切换前 `eb7f7379470fcf076cb7c42aed04abdc33d8ce49750b85d7e3684d3d74958b26` → 切换后 `3bcb23ac58d96eec8f5fb299fa17fff9ad575d690c985a7cda94d83b63bb4f4b`（13,530 文件）；`utility.lua` `d5170344fd5481633e82f5999bc1cfbb60e98b783735d34b0e2c24d0060cbc6d`；`cards.cdb` `3b086ea654e2412e0b8a204a095372b8c7c8358e7fb3e7c5ecb135bb9be56d8a`；`core` `e04144d62499c17d0cfa8313f9742434ef99c3a7`
+- 历史卡片展示资源 / Historical card-text assets: `1103-201103-v7`（[Web #92](https://github.com/301zrg/srvprotiantiweb/pull/92)，已合并 `3a9f8ac399285fd1acc351bbede51f2413d3a149`，含录像环境 `706-20261217`）
+- 与上次发布基底 `dbe053de83308a2f7c3098686111f086a23d934c` 对比：874 单卡 Lua 文件及 special.lua 共 875 文件发生变化，含治理、提示、共享逻辑迁移；不等同于 874 张卡改判。/ 875 changed files, including 874 individual card scripts and special.lua; not 874 independent ruling changes.
+
+### 规则与脚本 / Rulings and scripts
+
+| 范围 / Scope | 变化 / Changes | 依据与范围 / Evidence and scope |
+|---|---|---|
+| EP 结束阶段 / End Phase | 按旧卡文及个别裁定恢复在 EP 内处理、解除和选择顺序；本应持续至回合结束的效果不强制改为 EP。公共生命周期治理和提示优化，不是统一改判。/ Restore historical End Phase processing, expiry and permitted ordering, retaining true end-of-turn durations. | 2014-07-10 EP 勘误专项核查（210 原始 ID / 208 规范 ID），本次冻结候选及各分支审查记录；勘误日期与首次确认须区分。/ EP errata audit and reviewed implementation; distinguish historical errata from later confirmation. |
+| 非公开信息确认 / Non-public information verification | 结算时根据公开信息、可处理性和效果自身条件决定是否确认必要的手牌、主卡组或额外卡组；能处理的部分仍处理，不无条件公开；修复错误控制者、重复确认及公开信息推断。/ Verify only necessary hidden zones when public information cannot establish absence; process the remaining legal parts; correct controller and duplicate-reveal bugs. | [连锁破坏 / Chain Destruction, 2011-08-25, age 58](https://yugioh-wiki.net/index.php?cmd=backup&page=%E3%80%8A%E9%80%A3%E9%8E%96%E7%A0%B4%E5%A3%8A%E3%80%8B&age=58); [心灵崩坏 / Mind Crush, historical archive 2011-08-18, age 29](https://yugioh-wiki.net/index.php?cmd=backup&page=%E3%80%8A%E3%83%9E%E3%82%A4%E3%83%B3%E3%83%89%E3%82%AF%E3%83%A9%E3%83%83%E3%82%B7%E3%83%A5%E3%80%8B&age=29); [光之援军 / Charge of the Light Brigade, 2009-10-22, age 22](https://yugioh-wiki.net/index.php?cmd=backup&page=%E3%80%8A%E5%85%89%E3%81%AE%E6%8F%B4%E8%BB%8D%E3%80%8B&age=22). Individual rulings take precedence over analogies. |
+| 非公开区域必发诱发 / Mandatory triggers moved to non-public zones | 保留符合条件的必发诱发、原事件和玩家；不取消任意诱发的时点要求。/ Preserve eligible mandatory triggers, original events and players; optional timing is unchanged. | 蒲公英狮 2011-02-04 回答（2011-02-05 存档 age 10）与 2012-09-21 改判区分；三眼怪等按专项历史调查及当时通例，不宣称全部存在同期单卡明文。/ Dandylion historical ruling and subsequent change; separate direct evidence from general-rule analogies. |
+| 同一连锁反转再盖放 / Flip then set within a Chain | 修复已满足条件的反转效果被错误丢弃；仍遵守实际发动条件。/ Preserve valid pending Flip Effects. | 集成问题 095，属于兼容修复 / Compatibility bug fix. |
+| 表侧条件与战斗破坏 / Face-up conditions and battle destruction | 原里侧怪兽因本次战斗翻开并战破，不当然满足要求原本表侧的旧效果；效破、单卡例外分别处理。/ A monster flipped and destroyed in the same battle does not automatically satisfy historical face-up conditions; effect destruction and card exceptions are handled separately. | [大树海 / Verdant Sanctuary, age 38](https://yugioh-wiki.net/index.php?cmd=backup&page=%E3%80%8A%E5%A4%A7%E6%A8%B9%E6%B5%B7%E3%80%8B&age=38), [age 41](https://yugioh-wiki.net/index.php?cmd=backup&page=%E3%80%8A%E5%A4%A7%E6%A8%B9%E6%B5%B7%E3%80%8B&age=41), 2010-06-03 / 2010-08-29; [电子凤凰 / Cyber Phoenix, age 72](https://yugioh-wiki.net/index.php?cmd=backup&page=%E3%80%8A%E3%82%B5%E3%82%A4%E3%83%90%E3%83%BC%E3%83%BB%E3%83%95%E3%82%A7%E3%83%8B%E3%83%83%E3%82%AF%E3%82%B9%E3%80%8B&age=72), 2011-04-20. |
+| 光道武僧 艾琳 (44178886) / Ehren | 被返回卡组的反转怪兽按旧裁定兼容处理，并修复控制者；Lua 近似，不声称恢复底层原生机制。/ Improve historical Flip Effect handling after return to Deck and controller attribution; Lua approximation. | [历史 Wiki / historical Wiki, 2009-08-10, age 1](https://yugioh-wiki.net/index.php?cmd=backup&page=%A1%D4%A5%E9%A5%A4%A5%C8%A5%ED%A1%BC%A5%C9%A1%A6%A5%E2%A5%F3%A5%AF%20%A5%A8%A5%EA%A5%F3%A1%D5&age=1); [寒波亭 / Kanpatei](https://note.com/sabae5280/n/n95ba4b085cf6). |
+| 电气红松鼠 (23274061) / Wattsquirrel | 改善旧伤步反转无效兼容；光镜等使红松鼠效果无效时不误无效反转。/ Correct historical Flip negation interactions, including negation of Wattsquirrel itself. | 兼容 Bug 修复 / Compatibility bug fix; no new independent ruling claimed. |
+| 永火恶魔 (99177923) / Infernity Archfiend | 空手同时抽到多张可组连锁；复数结算及伤步自身特召限制修正。/ Simultaneous draws with empty hand may form a Chain; correct resolution and Damage Step restrictions. | [Wiki 2009-12-01, age 1](https://yugioh-wiki.net/index.php?cmd=backup&page=%A1%D4%A5%A4%A5%F3%A5%D5%A5%A7%A5%EB%A5%CB%A5%C6%A5%A3%A1%A6%A5%C7%A1%BC%A5%E2%A5%F3%A1%D5&age=1), answer 2009-03-28. |
+| 混沌无限 (4081825) / Chaos Infinity | 翻开后适用特召限制时停止特召；不影响依法可处理的部分。/ Respect newly applicable Special Summon restrictions after flipping. | [2011-07-23, age 37](https://yugioh-wiki.net/index.php?cmd=backup&page=%A1%D4%A5%AB%A5%AA%A5%B9%A1%A6%A5%A4%A5%F3%A5%D5%A5%A3%A5%CB%A5%C6%A5%A3%A1%D5&age=37); 依旧裁定通则类推 / general historical principle; not a direct ruling for every combination. |
+| 朱罗纪瓜巴龙 (11012887) 等 / Jurrac Guaiba and related scripts | 相杀触发时按原发动玩家处理，修正跨控制者检索及同类逻辑。/ Correct the activating player for mutual battle destruction and related effects. | [Wiki 2009-10-10, age 12](https://yugioh-wiki.net/index.php?cmd=backup&page=%A1%D4%A5%B8%A5%E3%A5%E9%A5%C3%A5%AF%A1%A6%A5%B0%A5%A2%A5%A4%A5%D0%A1%D5&age=12), answer 2009-10-09. |
+| 皇帝斗技场 (35059553) / Kaiser Colosseum | 修正嵌合要塞龙等特召及超融合素材处理后的数量限制。/ Correct post-summon monster counts and Fusion-material interactions. | 专项裁定核查与真人残局 / Reviewed special-case rulings and manual tests. |
+| A·O·J 无限者 (82377606) / Ally of Justice Unlimiter | 恢复旧卡文的原本攻击力倍化及与其他攻击力效果交互。/ Restore historical doubling of original ATK and interaction with other modifiers. | [DT04](https://ocg-card.com/list/dt04/), [DTC2](https://ocg-card.com/list/dtc2/); [historical Wiki, 2011-06-18, age 27](https://yugioh-wiki.net/index.php?cmd=backup&page=%E3%80%8A%EF%BC%A1%E3%83%BB%EF%BC%AF%E3%83%BB%EF%BC%AA%20%E3%82%A2%E3%83%B3%E3%83%AA%E3%83%9F%E3%83%83%E3%82%BF%E3%83%BC%E3%80%8B&age=27). |
+| 地狱暴风 (14391920) / Inferno Tempest | 对方卡组是唯一可能存在怪兽的区域时仍可合法发动；不以读取隐藏卡组决定发动合法性。/ Correct legality when only the opponent's Deck may contain monsters without inspecting hidden contents to determine activation. | [historical Wiki, 2011-08-29, age 69](https://yugioh-wiki.net/index.php?cmd=backup&page=%E3%80%8A%E3%83%98%E3%83%AB%E3%83%BB%E3%83%86%E3%83%B3%E3%83%9A%E3%82%B9%E3%83%88%E3%80%8B&age=69); 2010-06-12 ruling plus reviewed general-rule inference. |
+| 其他单卡 / Other individual cards | 王宫的弹压、已无效的连锁、暂时除外后返回、仪式等级、旧版场地替换、二重魔法、最后胜地、终焉之地、继承之力等；大树海检索等级提示。/ Royal Oppression, already-negated links, return after temporary banishment, Ritual Levels, historical Field Spell replacement, Double Spell, Last Resort, Demise of the Land, Inheritance of Power, and Level-specific Verdant Sanctuary prompts. | 逐专题 PR、审计和回归记录；其中修 bug 和卡文提示优化不作为新裁定。/ Topic PRs and regression records; bug fixes and UI prompts are not new rulings. |
+
+### 资源 / Assets
+
+- 四语历史 CDB v7 各 5267 ID，旧文与勘误后对照覆盖 276 原始 ID（此前 65）；保持卡池、datas 与 134 条禁限记录不变。/ 5,267 IDs per locale, 276 original IDs with before/after errata comparisons (formerly 65); unchanged card pool, datas and 134 banlist records.
+- 旧版效果文字、翻译、期限、选择提示修正；不增加真实异画，不迁移统计库。/ Historical wording, translations, durations and prompts corrected; no new artwork IDs or statistics migration.
+- 规则版本时间线应与录像环境同步，按实际发布回执登记。/ Record the replay-compatible rule environment using the actual release receipt.
+
+### 未纳入与限制 / Exclusions and limitations
+
+- 杀人番茄/极星兽黑羊特定交互、癔病风旧发动限制、念之少女独立兼容插件不在本次发布范围。/ Specific Mystic Tomato/Tanngnjostr interaction, historical activation restrictions of Timidity and standalone Esper Girl compatibility are not included.
+- EP 数值 UI 可能在下一次正常同步才更新；部分旧伤步与反转效果仍是 Lua 近似。/ EP display may refresh on next normal synchronization; certain historical Damage Step and Flip behaviors remain Lua approximations.
+- 同一连锁复数必发留在公开区：原生行为复核无须改动，不列作本版修复。/ Multiple mandatory triggers remaining in a public zone: verified existing behavior, not a new fix.
+- 官网已同步上线四语查卡与首批 83 条旧裁定查询，天梯助手 v0.2.9 通过签名页面包 1.0.11 同步旧裁定查询（不含查卡）。/ Four-language card lookup and 83 initial historical rulings are now live on the website; desktop v0.2.9 includes the rulings reference via signed pages 1.0.11 (without card lookup).
+
+### 验收 / Verification
+
+冻结候选已完成两轮整合审查、维护者七组真人残局验收；非公开诱发旧测试证据缺口已补核。最终部署构建、各端资源校验及线上烟测仍按实际发布流程完成。/ Frozen candidate has undergone two integration audits and seven maintainer-run test scenarios; the non-public trigger test evidence gap has been addressed. Final deployment checks and smoke tests remain separate release steps.
+
+完整提交、逐项差异及旧裁定调查记录以 [#18](https://github.com/301zrg/specials/pull/18) 及 [#92](https://github.com/301zrg/srvprotiantiweb/pull/92) 为索引。本节为专题汇总，并不为每个改动文件声称独立历史裁定。/ See the integrated PRs for exact commits and differences; this is a thematic summary, not a claim of independent historical evidence for every changed file.
+
 ## 706-20261207（生效 / effective: 2026-12-07 05:56:15 +08:00）
 
 脚本内容提交 S / script commit: [`3a66f14a27a2fa15edb0056354344e21c9b64033`](https://github.com/301zrg/specials/commit/3a66f14a27a2fa15edb0056354344e21c9b64033) · `706/` 子树 / subtree: `3ae64668e0224c8c6fa72302ebb77de41b9c1866` · 标签 / tag: `706-20261207`（打在 S 上 / on S）· 分界 / boundary: `1796594175`（Unix 秒 / seconds）
