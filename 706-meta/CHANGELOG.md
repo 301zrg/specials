@@ -316,3 +316,8 @@ The 56 commits touching `706/`, oldest first. Changes were checked against the a
 | 95448692 伤害瘦身 / Damage Diet | 规则 / rule | [OCG 规则「攻守计算」](https://ocg-rule.readthedocs.io/zh-cn/latest/c03/%E6%94%BB%E5%AE%88%E8%AE%A1%E7%AE%97.html#id8)：计算时出现小数点的场合，结果按四舍五入处理 / fractions are rounded half up |
 | 95727991 弹射龟 / Catapult Turtle | 恢复勘误前卡文 / pre-errata text | 恢复勘误前卡文 / pre-errata text：[wiki「エラッタ」](https://yugioh-wiki.net/index.php?%A5%A8%A5%E9%A5%C3%A5%BF)（单卡页最早存档晚于 2011 年 / no pre-2012 archive of the card page） |
 | 98645731 强欲而谦虚之壶 / Pot of Duality | 旧裁定 / old ruling | 见 706-20261110「召唤计次」一行 / see the summon-counting row of 706-20261110 |
+
+## 706-20261221 (2026-12-21T04:31:22+08:00)
+
+- 批次 `1103-v8-20261220`：同步 46 张上游基础脚本、`constant.lua` 与《喧闹的邪恶灵》，引擎与四语卡库升级至 v8（5,392 卡，新增 125 张异画），706 覆盖层沿用 `706-20261220`。
+- Batch `1103-v8-20261220`: synced 46 upstream base scripts, `constant.lua`, and Poltergeist; upgraded engine and 4-language card pool to v8 (5,392 cards, +125 alt-arts); 706 overlay remains at `706-20261220`.
