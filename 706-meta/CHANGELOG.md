@@ -6,6 +6,18 @@
 出处规则：旧裁定改动附 yugioh-wiki 的**历史版本**页（最早收录该裁定的版本，标注存档时间、age 和裁定日期），或寒波亭裁定原文。修 bug 的改动写“修 bug，无裁定依据”。
 Sources: old-ruling changes link the yugioh-wiki **history version** that first carries the ruling (archive time, age and ruling date), or the Kanpatei ruling notes. Plain bug fixes say so.
 
+## 706-20261220（生效 / effective: 2026-12-20 11:11:22 +08:00）
+
+- 生效时间 / Effective time: `2026-12-20T11:11:22+08:00`（分界 / boundary: `1797736282` Unix 秒，批次 `script-hotfix-20261220`，单文件原子热替换，不重启主服 / atomic hot-swap without server restart）
+- 脚本版本 / Script commit & tag: [`38baf868f04686785909d262ca922a65050415e0`](https://github.com/301zrg/specials/commit/38baf868f04686785909d262ca922a65050415e0) · tag `706-20261220`（打在 S 上 / on S） · `706/` tree: `36035d7e6a698f8163a39525d36edc208cbd71b3`
+- 完整生效 Lua 树摘要 / Effective Lua tree digest: 切换前 `3bcb23ac58d96eec8f5fb299fa17fff9ad575d690c985a7cda94d83b63bb4f4b` → 切换后 `3ce476c025fcde33b8bee2144734ad4dd084cf896db1eec4a6905dfbbea66608`（13,530 文件）；`utility.lua`、`cards.cdb` 与 `core` 不变
+
+| 卡 / Card | 改动 / Change | 依据 / Source |
+| --- | --- | --- |
+| 43711255 禁止令 / Prohibition | 修复 `splimit` 误拦：处理前已在场的怪兽合法发动效果后回到卡组/手牌（如混沌壶洗回卡组后再翻出自己、孤火花解放自身后被洗回卡组再特召自己），不再被 `sh == c` 误拦；特召出场后仍按旧裁定受禁止令限制 / Fix `splimit` falsely blocking an already-activated effect from Special Summoning itself after returning to Deck/Hand (e.g. Morphing Jar #2, Lonefire Blossom); once Special Summoned, the card is still restricted | [wiki 禁止令 2011-11-16 版（age=1）](https://yugioh-wiki.net/index.php?cmd=backup&page=%E3%80%8A%E7%A6%81%E6%AD%A2%E4%BB%A4%E3%80%8B&age=1)（原本在场里侧卡可正常反转发动；`10/10/23` 回到手牌或卡组即变为禁止化卡片；可通过别的效果从卡组特召，出场后受限）；寒波亭 `禁止令` ①；修脚本实现 bug / bug fix against existing 2011 ruling |
+| 47297616 光与暗之龙 / Light and Darkness Dragon | 响应喧闹的邪恶灵发动时，即使无法无效其发动仍降低自身攻守 500 / Still loses 500 ATK/DEF when responding to Spiritualism even though its activation cannot be negated | [wiki ポルターガイスト 2011-08-30 版（age=53）](https://yugioh-wiki.net/index.php?cmd=backup&page=%E3%80%8A%E3%83%9D%E3%83%AB%E3%82%BF%E3%83%BC%E3%82%AC%E3%82%A4%E3%82%B9%E3%83%88%E3%80%8B&age=53)（10/09/04） |
+| 36733451 次元合成师 / Dimensional Alchemist | 结算时复核卡组顶是否可除外（移植上游 2 行防护，保留旧裁定结束阶段调度与回收条件）/ Recheck whether the top card of the Deck can be banished at resolution (2-line upstream guard, preserving old End Phase timing) | 修 bug，无裁定依据 / bug fix, no ruling |
+
 ## 706-20261217（生效 / effective: 2026-12-17 03:37:30 +08:00）
 
 - 生效时间 / Effective time: `2026-12-17T03:37:30+08:00`（分界 / boundary: `1797449850` Unix 秒，批次 `1103-20261217`）

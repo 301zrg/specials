@@ -222,6 +222,34 @@
         "core": "e04144d62499c17d0cfa8313f9742434ef99c3a7",
         "serverExeSha256": "50bcf18e8cd58ddc0d6157c02924268c1fea3c0a56b77f0cf18b5c027ba2c0f6"
       }
+    },
+    {
+      "id": "706-20261220",
+      "effectiveFromUnix": 1797736282,
+      "effectiveFrom": "2026-12-20T11:11:22+08:00",
+      "evidence": "manual-hot-swap-receipt",
+      "releaseBatch": "script-hotfix-20261220",
+      "specials": {
+        "commit": "38baf868f04686785909d262ca922a65050415e0",
+        "tree706": "36035d7e6a698f8163a39525d36edc208cbd71b3",
+        "tag": "706-20261220"
+      },
+      "baseScripts": {
+        "kind": "release-receipt",
+        "nearestUpstream": "5864b6f6e58d49738e0996b94e96655b51f420bf",
+        "syncedFromUpstream": 22
+      },
+      "bootstrapSha256": "d5170344fd5481633e82f5999bc1cfbb60e98b783735d34b0e2c24d0060cbc6d",
+      "luaTreeSha256": "3ce476c025fcde33b8bee2144734ad4dd084cf896db1eec4a6905dfbbea66608",
+      "cards": {
+        "engineCdbSha256": "3b086ea654e2412e0b8a204a095372b8c7c8358e7fb3e7c5ecb135bb9be56d8a",
+        "cardReaderSha256": "6e3701ff8e5998938c8659f332a1a32ea573e761e73b8b97c86a10cde5457cb9",
+        "count": 5267
+      },
+      "engine": {
+        "core": "e04144d62499c17d0cfa8313f9742434ef99c3a7",
+        "serverExeSha256": "50bcf18e8cd58ddc0d6157c02924268c1fea3c0a56b77f0cf18b5c027ba2c0f6"
+      }
     }
   ]
 }
