@@ -54,10 +54,11 @@ function c43711255.splimit(e,c,sump,sumtype,sumpos,targetp,se)
 		end
 		return true
 	end
-	--召唤规则、自身效果特招不行；其他卡的效果特招可以（之后受禁止化限制）
+	--召唤规则、自身非发动型特招不行；已合法发动的效果（含原本在场的混沌壶/孤火花洗回卡组后再特招自己）与其他卡的效果特招可以（之后受禁止化限制）
+	--注：被禁止化怪兽自身的发动型特招效果已由 e4 (EFFECT_CANNOT_ACTIVATE) 拦截
 	if se==nil then return true end
 	local sh=se:GetHandler()
-	if sh and sh==c then return true end
+	if sh and sh==c and not se:IsActivated() then return true end
 	return false
 end
 function c43711255.fffilter(c)
